@@ -44,6 +44,11 @@ export default async function InvitePage({ params }: InvitePageProps) {
   const { token } = await params;
   const result = await getInviteLinkByToken(token);
 
+  // An ended challenge is a different failure from a bad or revoked token,
+  // so it gets its own wording rather than "Invalid Invite Link".
+  const challengeEnded =
+    'challengeEnded' in result && result.challengeEnded === true;
+
   // Handle error states
   if (!result.success || !result.challenge) {
     return (
@@ -53,9 +58,12 @@ export default async function InvitePage({ params }: InvitePageProps) {
             <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
               <AlertCircle className="w-6 h-6 text-destructive" />
             </div>
-            <CardTitle>Invalid Invite Link</CardTitle>
+            <CardTitle>
+              {challengeEnded ? 'Challenge Ended' : 'Invalid Invite Link'}
+            </CardTitle>
             <CardDescription>
-              {result.error || 'This invite link is no longer valid or has expired.'}
+              {result.error ||
+                'This invite link is no longer valid or has expired.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">

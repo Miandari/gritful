@@ -325,12 +325,6 @@ export async function getInviteLinkByToken(token: string) {
       .eq('is_active', true)
       .single() as any;
 
-    console.log('[getInviteLinkByToken] Link query result:', {
-      token,
-      found: !!link,
-      error: linkError?.message
-    });
-
     if (linkError || !link) {
       return { success: false, error: 'Invalid or expired invite link' };
     }
@@ -366,6 +360,18 @@ export async function getInviteLinkByToken(token: string) {
     if (challengeError || !challenge) {
       console.error('[getInviteLinkByToken] Challenge query error:', challengeError);
       return { success: false, error: 'Challenge not found' };
+    }
+
+    // A stale link must not drop someone into a finished challenge.
+    // ends_at is a DATE ('YYYY-MM-DD'), so a lexicographic compare against the
+    // UTC date matches the ends_at < CURRENT_DATE guard inside the join RPC.
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    if (challenge.ends_at && challenge.ends_at < todayUtc) {
+      return {
+        success: false,
+        error: 'This challenge has already ended',
+        challengeEnded: true,
+      };
     }
 
     // Fetch creator profile separately
@@ -439,10 +445,29 @@ export async function getInviteLinkByToken(token: string) {
   }
 }
 
+export interface JoinViaInviteLinkResult {
+  success: boolean;
+  result?: 'joined' | 'request_created';
+  challengeId?: string;
+  error?: string;
+  alreadyMember?: boolean;
+  hasPendingRequest?: boolean;
+  challengeEnded?: boolean;
+}
+
 /**
  * Join a challenge via invite link
+ *
+ * Delegates to the join_via_invite_link RPC. The participant insert cannot go
+ * through the user client: RLS deliberately does not allow joining a private
+ * challenge directly, and the RPC is what turns possession of a valid token
+ * into authorization. It also validates the token, writes the invite_link_uses
+ * audit row and increments use_count in a single transaction, where this action
+ * previously issued four separate best-effort calls.
  */
-export async function joinViaInviteLink(token: string) {
+export async function joinViaInviteLink(
+  token: string
+): Promise<JoinViaInviteLinkResult> {
   const supabase = await createClient();
 
   const {
@@ -454,157 +479,50 @@ export async function joinViaInviteLink(token: string) {
   }
 
   try {
-    // Get the invite link
-    const { data: link, error: linkError } = await supabase
-      .from('challenge_invite_links')
-      .select('*')
-      .eq('token', token)
-      .eq('is_active', true)
-      .single() as any;
+    // @ts-ignore - function not in generated types yet
+    const { data, error } = await supabase.rpc('join_via_invite_link', {
+      p_token: token,
+    });
 
-    if (linkError || !link) {
-      return { success: false, error: 'Invalid or expired invite link' };
+    if (error) {
+      console.error('Error joining via invite link:', error);
+      return { success: false, error: 'Failed to join challenge' };
     }
 
-    // Check if link is expired
-    if (link.expires_at && new Date(link.expires_at) < new Date()) {
-      // Log the failed attempt
-      await supabase.from('invite_link_uses').insert({
-        invite_link_id: link.id,
-        user_id: user.id,
-        result: 'expired',
-      } as any);
-      return { success: false, error: 'This invite link has expired' };
-    }
+    const rpc = data as {
+      success: boolean;
+      result?: 'joined' | 'request_created';
+      challenge_id?: string;
+      error?: string;
+      already_member?: boolean;
+      has_pending_request?: boolean;
+      challenge_ended?: boolean;
+    } | null;
 
-    // Check if max uses reached
-    if (link.max_uses && link.use_count >= link.max_uses) {
-      // Log the failed attempt
-      await supabase.from('invite_link_uses').insert({
-        invite_link_id: link.id,
-        user_id: user.id,
-        result: 'max_uses_reached',
-      } as any);
-      return { success: false, error: 'This invite link has reached its maximum uses' };
-    }
-
-    // Check if already a member
-    const { data: existingParticipation } = await supabase
-      .from('challenge_participants')
-      .select('id')
-      .eq('challenge_id', link.challenge_id)
-      .eq('user_id', user.id)
-      .single() as any;
-
-    if (existingParticipation) {
-      // Log the attempt
-      await supabase.from('invite_link_uses').insert({
-        invite_link_id: link.id,
-        user_id: user.id,
-        result: 'already_member',
-      } as any);
+    if (!rpc?.success) {
       return {
         success: false,
-        error: 'You are already a member of this challenge',
-        challengeId: link.challenge_id,
-        alreadyMember: true,
+        error: rpc?.error || 'Failed to join challenge',
+        challengeId: rpc?.challenge_id,
+        alreadyMember: rpc?.already_member ?? false,
+        hasPendingRequest: rpc?.has_pending_request ?? false,
+        challengeEnded: rpc?.challenge_ended ?? false,
       };
     }
 
-    // Check if already has pending request
-    const { data: pendingRequest } = await supabase
-      .from('challenge_join_requests')
-      .select('id')
-      .eq('challenge_id', link.challenge_id)
-      .eq('user_id', user.id)
-      .eq('status', 'pending')
-      .single() as any;
-
-    if (pendingRequest) {
-      return {
-        success: false,
-        error: 'You already have a pending join request for this challenge',
-        hasPendingRequest: true,
-      };
-    }
-
-    if (link.auto_admit) {
-      // Auto-admit: Join directly
-      const { error: joinError } = await supabase
-        .from('challenge_participants')
-        .insert({
-          challenge_id: link.challenge_id,
-          user_id: user.id,
-          status: 'active',
-          joined_at: new Date().toISOString(),
-        } as any);
-
-      if (joinError) {
-        console.error('Error joining challenge:', joinError);
-        return { success: false, error: joinError.message };
-      }
-
-      // Log successful join
-      await supabase.from('invite_link_uses').insert({
-        invite_link_id: link.id,
-        user_id: user.id,
-        result: 'joined',
-      } as any);
-
-      // Increment use count
-      // @ts-ignore - function not in generated types yet
-      await supabase.rpc('increment_invite_link_use_count', { link_id: link.id });
-
+    if (rpc.result === 'joined') {
       revalidatePath('/dashboard');
-      revalidatePath(`/challenges/${link.challenge_id}`);
-
-      return {
-        success: true,
-        result: 'joined',
-        challengeId: link.challenge_id,
-      };
+      revalidatePath(`/challenges/${rpc.challenge_id}`);
     } else {
-      // Requires approval: Create join request
-      const { error: requestError } = await supabase
-        .from('challenge_join_requests')
-        .insert({
-          challenge_id: link.challenge_id,
-          user_id: user.id,
-          status: 'pending',
-        } as any);
-
-      if (requestError) {
-        // Check if it's a duplicate request error
-        if (requestError.code === '23505') {
-          return {
-            success: false,
-            error: 'You have already requested to join this challenge',
-          };
-        }
-        console.error('Error creating join request:', requestError);
-        return { success: false, error: requestError.message };
-      }
-
-      // Log the request creation
-      await supabase.from('invite_link_uses').insert({
-        invite_link_id: link.id,
-        user_id: user.id,
-        result: 'request_created',
-      } as any);
-
-      // Increment use count
-      // @ts-ignore - function not in generated types yet
-      await supabase.rpc('increment_invite_link_use_count', { link_id: link.id });
-
       revalidatePath('/challenges/browse');
       revalidatePath('/challenges/requests');
-
-      return {
-        success: true,
-        result: 'request_created',
-        challengeId: link.challenge_id,
-      };
     }
+
+    return {
+      success: true,
+      result: rpc.result,
+      challengeId: rpc.challenge_id,
+    };
   } catch (error) {
     console.error('Error joining via invite link:', error);
     return { success: false, error: 'Failed to join challenge' };

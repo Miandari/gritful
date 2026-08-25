@@ -18,7 +18,8 @@ export default async function BrowseChallengesPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Fetch all challenges (public and private)
+  // Fetch challenges the caller is allowed to see: public ones, plus any
+  // they created or participate in. RLS (challenges_select_v2) decides.
   let query = supabase
     .from('challenges')
     .select('*')

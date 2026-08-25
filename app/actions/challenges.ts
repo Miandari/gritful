@@ -7,10 +7,16 @@ import { addDays } from 'date-fns';
 
 // Generate a unique invite code
 function generateInviteCode(length = 8): string {
+  // Knowledge of this code is now the sole authorization for joining a private
+  // challenge via join_challenge_with_code, so it must not come from
+  // Math.random(). The alphabet is 32 characters and 256 % 32 === 0, so a
+  // plain byte modulo is unbiased.
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
   let result = '';
   for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
+    result += chars.charAt(bytes[i] % chars.length);
   }
   return result;
 }
@@ -132,7 +138,26 @@ export async function getChallenge(id: string) {
   return { data };
 }
 
-export async function joinChallenge(challengeId: string) {
+export interface JoinChallengeResult {
+  success: boolean;
+  challengeId?: string;
+  error?: string;
+  alreadyMember?: boolean;
+  challengeEnded?: boolean;
+}
+
+/**
+ * Join a challenge directly (public challenges, and any the user already has
+ * access to).
+ *
+ * Routed through the join_public_challenge RPC so that all three join paths --
+ * this one, invite code, and invite link -- share one implementation and one
+ * ended-challenge rule. The RPC reproduces the authorization the RLS policy
+ * expressed, so a private challenge still cannot be joined this way.
+ */
+export async function joinChallenge(
+  challengeId: string
+): Promise<JoinChallengeResult> {
   const supabase = await createClient();
 
   const {
@@ -144,37 +169,52 @@ export async function joinChallenge(challengeId: string) {
     return { success: false, error: 'You must be logged in to join a challenge' };
   }
 
-  // Check if already joined
-  const { data: existing } = await supabase
-    .from('challenge_participants')
-    .select('id')
-    .eq('challenge_id', challengeId)
-    .eq('user_id', user.id)
-    .single() as any;
-
-  if (existing) {
-    return { success: false, error: 'You have already joined this challenge' };
-  }
-
-  // Join the challenge
-  const { error } = await supabase.from('challenge_participants').insert({
-    challenge_id: challengeId,
-    user_id: user.id,
-    status: 'active',
-    joined_at: new Date().toISOString(),
-  } as any);
+  // @ts-ignore - function not in generated types yet
+  const { data, error } = await supabase.rpc('join_public_challenge', {
+    p_challenge_id: challengeId,
+  });
 
   if (error) {
-    return { success: false, error: error.message };
+    console.error('Error joining challenge:', error);
+    return { success: false, error: 'Failed to join challenge' };
+  }
+
+  const rpc = data as {
+    success: boolean;
+    challenge_id?: string;
+    error?: string;
+    already_member?: boolean;
+    challenge_ended?: boolean;
+  } | null;
+
+  if (!rpc?.success) {
+    return {
+      success: false,
+      error: rpc?.error || 'Failed to join challenge',
+      challengeId: rpc?.challenge_id,
+      alreadyMember: rpc?.already_member ?? false,
+      challengeEnded: rpc?.challenge_ended ?? false,
+    };
   }
 
   revalidatePath('/dashboard');
   revalidatePath(`/challenges/${challengeId}`);
 
-  return { success: true };
+  return { success: true, challengeId };
 }
 
-export async function joinChallengeWithCode(inviteCode: string) {
+/**
+ * Join a private challenge by its invite code.
+ *
+ * Routed through the join_challenge_with_code RPC. The previous implementation
+ * looked the challenge up by invite_code through the user client, which only
+ * worked because of an RLS policy that made every challenge with an invite code
+ * readable by every authenticated user. Knowledge of the code is now the
+ * authorization, rather than a policy that showed every code to everyone.
+ */
+export async function joinChallengeWithCode(
+  inviteCode: string
+): Promise<JoinChallengeResult> {
   const supabase = await createClient();
 
   const {
@@ -186,57 +226,39 @@ export async function joinChallengeWithCode(inviteCode: string) {
     return { success: false, error: 'You must be logged in to join a challenge' };
   }
 
-  // Find challenge by invite code
-  const { data: challenge, error: challengeError } = await supabase
-    .from('challenges')
-    .select('id')
-    .eq('invite_code', inviteCode.toUpperCase())
-    .single() as any;
-
-  if (challengeError || !challenge) {
-    return { success: false, error: 'Invalid invite code' };
-  }
-
-  // Check if already joined
-  const { data: existing } = await supabase
-    .from('challenge_participants')
-    .select('id')
-    .eq('challenge_id', challenge.id)
-    .eq('user_id', user.id)
-    .single() as any;
-
-  if (existing) {
-    return { success: false, error: 'You have already joined this challenge' };
-  }
-
-  // Join the challenge
-  const { error } = await supabase.from('challenge_participants').insert({
-    challenge_id: challenge.id,
-    user_id: user.id,
-    status: 'active',
-    joined_at: new Date().toISOString(),
-  } as any);
+  // @ts-ignore - function not in generated types yet
+  const { data, error } = await supabase.rpc('join_challenge_with_code', {
+    p_invite_code: inviteCode,
+  });
 
   if (error) {
-    return { success: false, error: error.message };
+    console.error('Error joining challenge with code:', error);
+    return { success: false, error: 'Failed to join challenge' };
   }
 
-  // If user had a pending join request, mark it as approved (joined via code)
-  await supabase
-    .from('challenge_join_requests')
-    .update({
-      status: 'approved',
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('challenge_id', challenge.id)
-    .eq('user_id', user.id)
-    .eq('status', 'pending');
+  const rpc = data as {
+    success: boolean;
+    challenge_id?: string;
+    error?: string;
+    already_member?: boolean;
+    challenge_ended?: boolean;
+  } | null;
+
+  if (!rpc?.success) {
+    return {
+      success: false,
+      error: rpc?.error || 'Failed to join challenge',
+      challengeId: rpc?.challenge_id,
+      alreadyMember: rpc?.already_member ?? false,
+      challengeEnded: rpc?.challenge_ended ?? false,
+    };
+  }
 
   revalidatePath('/dashboard');
-  revalidatePath(`/challenges/${challenge.id}`);
+  revalidatePath(`/challenges/${rpc.challenge_id}`);
   revalidatePath('/challenges/requests');
 
-  return { success: true, challengeId: challenge.id };
+  return { success: true, challengeId: rpc.challenge_id };
 }
 
 export async function leaveChallenge(challengeId: string) {

@@ -114,7 +114,8 @@ async function DashboardContent({ userId }: { userId: string }) {
       .select('*')
       .eq('creator_id', userId)
       .order('created_at', { ascending: false }),
-    // Featured challenges (both public and private) for sidebar - include
+    // Featured challenges for the sidebar, limited by RLS to public ones
+    // plus the caller's own - include
     // ongoing challenges. Note: Using server date for challenge filtering
     // is acceptable (slight timezone offset is fine for discovery).
     supabase
