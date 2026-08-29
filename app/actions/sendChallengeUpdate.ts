@@ -1,6 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceRoleClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
 export interface SendChallengeUpdateResult {
@@ -8,6 +8,11 @@ export interface SendChallengeUpdateResult {
   error?: string
   emailCount?: number
 }
+
+// challenge_messages.subject is VARCHAR(200); the message body also lands in
+// the email queue, so both are bounded here rather than trusting the client.
+const MAX_SUBJECT_LENGTH = 200
+const MAX_MESSAGE_LENGTH = 5000
 
 export async function sendChallengeUpdate(
   challengeId: string,
@@ -26,6 +31,21 @@ export async function sendChallengeUpdate(
 
     if (userError || !user) {
       return { success: false, error: 'Not authenticated' }
+    }
+
+    const trimmedSubject = subject.trim()
+    const trimmedMessage = message.trim()
+
+    if (!trimmedSubject || !trimmedMessage) {
+      return { success: false, error: 'Subject and message are required' }
+    }
+
+    if (trimmedSubject.length > MAX_SUBJECT_LENGTH) {
+      return { success: false, error: `Subject must be ${MAX_SUBJECT_LENGTH} characters or fewer` }
+    }
+
+    if (trimmedMessage.length > MAX_MESSAGE_LENGTH) {
+      return { success: false, error: `Message must be ${MAX_MESSAGE_LENGTH} characters or fewer` }
     }
 
     // Verify user is challenge creator
@@ -122,13 +142,13 @@ export async function sendChallengeUpdate(
       user_id: user.user_id,
       email_type: 'challenge_update' as const,
       recipient_email: user.email,
-      subject: subject,
+      subject: trimmedSubject,
       template_name: 'challenge_update',
       template_data: {
         username: user.username || user.full_name || 'there',
         sender_name: senderName,
         challenge_name: challenge.name,
-        message: message,
+        message: trimmedMessage,
         challenge_id: challengeId,
       },
       scheduled_for: new Date().toISOString(),
@@ -138,8 +158,12 @@ export async function sendChallengeUpdate(
       return { success: false, error: 'No valid email addresses found' }
     }
 
-    // Insert into email queue
-    const { error: queueError } = await supabase.from('email_queue').insert(queueEntries)
+    // Insert into email queue.
+    // email_queue no longer has an INSERT policy for authenticated users (it was
+    // an open relay), so this write uses the service-role client. The creator
+    // check above is the authorization for it.
+    const serviceClient = createServiceRoleClient()
+    const { error: queueError } = await serviceClient.from('email_queue').insert(queueEntries)
 
     if (queueError) {
       console.error('Error queueing emails:', queueError)
@@ -153,8 +177,8 @@ export async function sendChallengeUpdate(
       .insert({
         challenge_id: challengeId,
         sender_id: user.id,
-        subject: subject,
-        message: message,
+        subject: trimmedSubject,
+        message: trimmedMessage,
         sent_via_email: true,
         recipient_count: queueEntries.length,
       })
@@ -169,14 +193,6 @@ export async function sendChallengeUpdate(
     try {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
       const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-
-      console.log('[sendChallengeUpdate] Environment check:', {
-        hasSupabaseUrl: !!supabaseUrl,
-        supabaseUrlLength: supabaseUrl?.length || 0,
-        hasServiceRoleKey: !!serviceRoleKey,
-        serviceRoleKeyLength: serviceRoleKey?.length || 0,
-        serviceRoleKeyPrefix: serviceRoleKey?.substring(0, 20) || 'undefined',
-      })
 
       if (!supabaseUrl || !serviceRoleKey) {
         console.error('[sendChallengeUpdate] Missing env vars - emails will not be sent immediately')
