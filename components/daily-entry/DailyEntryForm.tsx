@@ -19,7 +19,7 @@ import { PeriodicTasksSection } from './PeriodicTasksSection';
 import { DurationInput } from './DurationInput';
 import { AchievementQueue } from '@/components/achievements/AchievementPopup';
 import type { EarnedAchievement } from '@/lib/achievements/types';
-import { parseLocalDate } from '@/lib/utils/dates';
+import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -197,9 +197,9 @@ export default function DailyEntryForm({
       const result = await saveDailyEntry({
         participantId: participationId,
         metricData: formData,
-        isCompleted: true,
         notes: formData.notes || '',
         targetDate: effectiveDate,
+        timezone: getUserTimezone(),
       });
 
       if (!result.success) {
@@ -233,7 +233,7 @@ export default function DailyEntryForm({
     setError('');
 
     try {
-      const result = await deleteDailyEntry(existingEntry.id, challenge.id);
+      const result = await deleteDailyEntry(existingEntry.id, challenge.id, getUserTimezone());
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to delete entry');

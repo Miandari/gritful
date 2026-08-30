@@ -21,7 +21,7 @@ import {
   Target
 } from 'lucide-react';
 import { saveDailyEntry } from '@/app/actions/entries';
-import { parseLocalDate } from '@/lib/utils/dates';
+import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
 import { getCurrentWeek, getCurrentMonth, formatPeriodKey } from '@/lib/utils/periods';
 import { OnetimeTaskInput } from '@/components/daily-entry/OnetimeTaskInput';
 import { PeriodicTaskInput } from '@/components/daily-entry/PeriodicTaskInput';
@@ -218,8 +218,8 @@ export function TodayEntryCard({
       const result = await saveDailyEntry({
         participantId: participationId,
         metricData: formData,
-        isCompleted: true,
         targetDate: todayDate,
+        timezone: getUserTimezone(),
       });
 
       if (!result.success) {

@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 
 export async function removeParticipant(participantId: string, challengeId: string) {
@@ -47,15 +47,26 @@ export async function removeParticipant(participantId: string, challengeId: stri
       return { success: false, error: 'Cannot remove the challenge creator' };
     }
 
-    // Delete participant (cascade will handle entries)
-    const { error: deleteError } = await supabase
+    // Delete participant (cascade will handle entries).
+    // The creator is verified above; the delete itself must use the service
+    // role because the only DELETE policy on challenge_participants is
+    // "own row", so a user-client delete of someone else's row matches zero
+    // rows and reports success.
+    const admin = createServiceRoleClient();
+    const { data: deleted, error: deleteError } = await admin
       .from('challenge_participants')
       .delete()
-      .eq('id', participantId);
+      .eq('id', participantId)
+      .eq('challenge_id', challengeId)
+      .select('id');
 
     if (deleteError) {
       console.error('Error removing participant:', deleteError);
       return { success: false, error: 'Failed to remove participant' };
+    }
+
+    if (!deleted || deleted.length === 0) {
+      return { success: false, error: 'Participant was not removed' };
     }
 
     revalidatePath(`/challenges/${challengeId}/participants`);

@@ -20,6 +20,8 @@ export interface MetricWithScoring {
   type: string;
   required: boolean;
   config: any;
+  /** 'daily' (default when absent) | 'weekly' | 'monthly' | 'onetime' */
+  frequency?: string;
   points?: number;
   scoring_mode?: ScoringMode;
   threshold?: number;
@@ -87,19 +89,22 @@ function calculateNumericPoints(
   tiers?: ScoreTier[]
 ): number {
   if (scoringMode === 'binary') {
-    const targetValue = threshold || 0;
-
     if (thresholdType === 'max') {
       // For max threshold: award points if value is AT MOST the threshold
+      const targetValue = threshold ?? 0;
       return value <= targetValue ? maxPoints : 0;
     } else {
-      // For min threshold: award points if value is AT LEAST the threshold
-      return value >= targetValue ? maxPoints : 0;
+      // For min threshold: award points if value is AT LEAST the threshold.
+      // With no threshold configured, a logged 0 is "did nothing", not a win.
+      if (threshold === undefined || threshold === null) {
+        return value > 0 ? maxPoints : 0;
+      }
+      return value >= threshold ? maxPoints : 0;
     }
   }
 
   if (scoringMode === 'scaled') {
-    const target = threshold || 100;
+    const target = threshold ?? 100;
 
     if (thresholdType === 'max') {
       // For max threshold: less is better, full points at 0, zero points at threshold
@@ -177,67 +182,103 @@ export function calculateDailyPoints(
   };
 }
 
+// ---------------------------------------------------------------------------
+// Daily entry scoring (the single definition of "completed" and of bonuses)
+// ---------------------------------------------------------------------------
+
 /**
- * Calculate bonus points based on challenge configuration
+ * Daily-frequency metrics are the only ones scored inside a daily entry.
+ * Weekly/monthly/one-time tasks have their own completion tables and actions.
+ * Metrics created before the frequency field existed have none: treat as daily.
  */
-export function calculateBonusPoints(
-  challenge: {
-    enable_streak_bonus?: boolean;
-    streak_bonus_points?: number;
-    enable_perfect_day_bonus?: boolean;
-    perfect_day_bonus_points?: number;
-  },
-  currentStreak: number,
-  allRequiredComplete: boolean
-): {
-  streakBonus: number;
-  perfectDayBonus: number;
-  totalBonus: number;
-} {
-  let streakBonus = 0;
-  let perfectDayBonus = 0;
+export function isDailyMetric(metric: { frequency?: string }): boolean {
+  return !metric.frequency || metric.frequency === 'daily';
+}
 
-  if (challenge.enable_streak_bonus && currentStreak > 0) {
-    streakBonus = (challenge.streak_bonus_points || 5) * currentStreak;
-  }
-
-  if (challenge.enable_perfect_day_bonus && allRequiredComplete) {
-    perfectDayBonus = challenge.perfect_day_bonus_points || 10;
-  }
-
-  return {
-    streakBonus,
-    perfectDayBonus,
-    totalBonus: streakBonus + perfectDayBonus,
-  };
+export function getDailyMetrics<T extends { frequency?: string }>(metrics: T[]): T[] {
+  return metrics.filter(isDailyMetric);
 }
 
 /**
- * Calculate total entry score (base + bonus)
+ * Whether a logged value counts as "the user entered something" for this
+ * metric. `false` on a boolean metric means "not done", so it is not a value.
  */
-export function calculateEntryScore(
-  metrics: MetricWithScoring[],
-  metricData: Record<string, any>,
-  challenge: {
-    enable_streak_bonus?: boolean;
-    streak_bonus_points?: number;
-    enable_perfect_day_bonus?: boolean;
-    perfect_day_bonus_points?: number;
-  },
-  currentStreak: number
-): {
+export function hasMetricValue(value: any): boolean {
+  if (value === null || value === undefined || value === '' || value === false) {
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+  return true;
+}
+
+export interface DailyEntryScore {
+  /** True when at least one daily metric has a value AND every required daily metric scored. */
+  isCompleted: boolean;
+  hasAnyValue: boolean;
+  allRequiredComplete: boolean;
   basePoints: number;
+  streakBonus: number;
+  perfectDayBonus: number;
   bonusPoints: number;
   totalPoints: number;
   breakdown: Record<string, number>;
-} {
-  const { basePoints, breakdown, allRequiredComplete } = calculateDailyPoints(metrics, metricData);
-  const { totalBonus } = calculateBonusPoints(challenge, currentStreak, allRequiredComplete);
+}
+
+/**
+ * Score a daily entry deterministically from its data and the streak the
+ * participant carried into that date.
+ *
+ * - Completion is DERIVED here, never trusted from the client: an empty or
+ *   partial submission is stored, but as is_completed = false, so streaks,
+ *   the calendar and completion stats stay honest.
+ * - Only daily-frequency metrics participate. Required weekly/one-time tasks
+ *   no longer make the perfect-day bonus unreachable.
+ * - Bonuses apply only to completed days, and the streak bonus is a pure
+ *   function of `streakBefore` (consecutive completed days ending yesterday),
+ *   so re-saving an entry can never change its score.
+ */
+export function scoreDailyEntry(
+  metrics: MetricWithScoring[],
+  metricData: Record<string, any> | null | undefined,
+  challenge: {
+    enable_streak_bonus?: boolean | null;
+    streak_bonus_points?: number | null;
+    enable_perfect_day_bonus?: boolean | null;
+    perfect_day_bonus_points?: number | null;
+  },
+  streakBefore: number
+): DailyEntryScore {
+  const dailyMetrics = getDailyMetrics(metrics || []);
+  const data = metricData || {};
+
+  const { basePoints, breakdown, allRequiredComplete } = calculateDailyPoints(dailyMetrics, data);
+  const hasAnyValue = dailyMetrics.some((m) => hasMetricValue(data[m.id]));
+  const isCompleted = hasAnyValue && allRequiredComplete;
+
+  let streakBonus = 0;
+  let perfectDayBonus = 0;
+
+  if (isCompleted && challenge.enable_streak_bonus && streakBefore > 0) {
+    streakBonus = (challenge.streak_bonus_points || 5) * streakBefore;
+  }
+
+  if (isCompleted && challenge.enable_perfect_day_bonus) {
+    perfectDayBonus = challenge.perfect_day_bonus_points || 10;
+  }
+
+  const bonusPoints = streakBonus + perfectDayBonus;
 
   return {
+    isCompleted,
+    hasAnyValue,
+    allRequiredComplete,
     basePoints,
-    bonusPoints: totalBonus,
-    totalPoints: basePoints + totalBonus,
+    streakBonus,
+    perfectDayBonus,
+    bonusPoints,
+    totalPoints: basePoints + bonusPoints,
     breakdown,
   };
 }

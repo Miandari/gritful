@@ -1,19 +1,60 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { format } from 'date-fns';
-import { calculateEntryScore } from '@/lib/utils/scoring';
-import { parseLocalDate, getLocalDateFromISO, getTodayDateString } from '@/lib/utils/dates';
+import { scoreDailyEntry, getDailyMetrics } from '@/lib/utils/scoring';
+import { streakBefore, shiftDate } from '@/lib/utils/streaks';
+import {
+  getLocalDateFromISO,
+  getLocalDateFromISOWithTimezone,
+  getTodayDateStringWithTimezone,
+} from '@/lib/utils/dates';
+import { getChallengeState } from '@/lib/utils/challengeState';
+import { refreshParticipantStats } from '@/lib/utils/participantStats';
 import { checkAndAwardAchievements } from '@/lib/achievements/checkAchievements';
 import type { EarnedAchievement } from '@/lib/achievements/types';
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_NOTES_LENGTH = 2000;
 
 interface SaveEntryData {
   participantId: string;
   metricData: Record<string, any>;
-  isCompleted: boolean;
+  /**
+   * @deprecated Completion is derived on the server from the metric data.
+   * The value sent by the client is ignored.
+   */
+  isCompleted?: boolean;
   notes?: string;
-  targetDate?: string; // YYYY-MM-DD format, defaults to today
+  /** YYYY-MM-DD in the user's timezone. Defaults to today. */
+  targetDate?: string;
+  /** IANA timezone of the user (e.g. "America/New_York"). Strongly recommended. */
+  timezone?: string;
+}
+
+/**
+ * Resolve "today" for date validation.
+ *
+ * With a valid timezone we know the user's calendar date exactly. Without one
+ * the server only knows the UTC date, so we allow one extra day to cover users
+ * ahead of UTC rather than rejecting a legitimate "today" in Auckland.
+ */
+function resolveToday(timezone?: string): { today: string; latestAllowed: string; tz?: string } {
+  if (timezone) {
+    try {
+      const today = getTodayDateStringWithTimezone(timezone);
+      return { today, latestAllowed: today, tz: timezone };
+    } catch {
+      // Invalid IANA name from a tampered client: fall through to the lenient path.
+    }
+  }
+  const today = getLocalDateFromISO(new Date().toISOString());
+  return { today, latestAllowed: shiftDate(today, 1) };
+}
+
+function toDateString(value: string, tz?: string): string {
+  return tz ? getLocalDateFromISOWithTimezone(value, tz) : getLocalDateFromISO(value);
 }
 
 export async function saveDailyEntry(data: SaveEntryData) {
@@ -31,24 +72,25 @@ export async function saveDailyEntry(data: SaveEntryData) {
     // Verify the participation belongs to the user
     const { data: participation, error: participationError } = await supabase
       .from('challenge_participants')
-      .select('id, challenge_id, user_id')
+      .select('id, challenge_id, user_id, status')
       .eq('id', data.participantId)
       .eq('user_id', user.id)
       .single() as any;
 
-    if (participationError) {
+    if (participationError || !participation) {
       console.error('Error fetching participation:', participationError);
-      return { success: false, error: `Participation not found: ${participationError.message}` };
+      return { success: false, error: 'Participation not found' };
     }
 
-    if (!participation) {
-      return { success: false, error: 'Invalid participation' };
+    if (participation.status !== 'active') {
+      return { success: false, error: 'You are no longer an active participant in this challenge' };
     }
 
-    // Get challenge with metrics and bonus configuration
     const { data: challenge } = await supabase
       .from('challenges')
-      .select('lock_entries_after_day, metrics, starts_at, ends_at, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points')
+      .select(
+        'lock_entries_after_day, metrics, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points'
+      )
       .eq('id', participation.challenge_id)
       .single() as any;
 
@@ -56,109 +98,129 @@ export async function saveDailyEntry(data: SaveEntryData) {
       return { success: false, error: 'Challenge not found' };
     }
 
-    // Validate target date is within challenge period
-    const targetDate = data.targetDate || getTodayDateString();
+    // ---- Date validation -------------------------------------------------
+    const { today, latestAllowed, tz } = resolveToday(data.timezone);
+    const targetDate = data.targetDate || today;
 
-    if (challenge.starts_at) {
-      const challengeStartStr = getLocalDateFromISO(challenge.starts_at);
-      if (targetDate < challengeStartStr) {
-        return { success: false, error: 'Challenge has not started yet' };
+    if (!DATE_RE.test(targetDate)) {
+      return { success: false, error: 'Invalid entry date' };
+    }
+
+    if (targetDate > latestAllowed) {
+      return { success: false, error: 'You cannot log entries for future days' };
+    }
+
+    if (challenge.starts_at && targetDate < toDateString(challenge.starts_at, tz)) {
+      return { success: false, error: 'Challenge has not started yet' };
+    }
+
+    const endBound = challenge.ended_at || challenge.ends_at;
+    if (endBound && targetDate > toDateString(endBound, tz)) {
+      return { success: false, error: 'That date is after the challenge ended' };
+    }
+
+    // Grace period: entries may be edited for grace_period_days after the end,
+    // never after that.
+    const state = getChallengeState(challenge, new Date(), tz);
+    if (!state.isEntryAllowed) {
+      return {
+        success: false,
+        error:
+          state.state === 'upcoming'
+            ? 'Challenge has not started yet'
+            : 'This challenge has ended and entries can no longer be changed',
+      };
+    }
+
+    // lock_entries_after_day means "once the day is over, it is final". Enforce
+    // it by date rather than by a flag set at first save, so a partial entry
+    // can still be completed later the same day.
+    const locksPastDays = Boolean(challenge.lock_entries_after_day);
+    if (locksPastDays && targetDate < today) {
+      return { success: false, error: 'Entries for past days are locked in this challenge' };
+    }
+
+    // ---- Scoring -----------------------------------------------------------
+    const dailyMetrics = getDailyMetrics((challenge.metrics || []) as any[]);
+    const dailyMetricIds = new Set(dailyMetrics.map((m) => m.id));
+
+    // Keep only values for this challenge's daily metrics; the client cannot
+    // persist arbitrary keys or other task types through this path.
+    const metricData: Record<string, any> = {};
+    for (const [key, value] of Object.entries(data.metricData || {})) {
+      if (dailyMetricIds.has(key)) {
+        metricData[key] = value;
       }
     }
 
-    if (challenge.ends_at) {
-      const challengeEndStr = getLocalDateFromISO(challenge.ends_at);
-      if (targetDate > challengeEndStr) {
-        return { success: false, error: 'Challenge has ended' };
-      }
-    }
+    const notes = (data.notes || '').slice(0, MAX_NOTES_LENGTH) || null;
 
-    // Get current streak for bonus calculation
-    const { data: participantData } = await supabase
-      .from('challenge_participants')
-      .select('current_streak')
-      .eq('id', data.participantId)
-      .single() as any;
-
-    const currentStreak = participantData?.current_streak || 0;
-
-    const today = targetDate;
-
-    // Check if entry already exists
-    const { data: existingEntry } = await supabase
+    // The streak coming into this date, from the entries that precede it.
+    const { data: priorCompleted } = await supabase
       .from('daily_entries')
-      .select('id, is_locked')
-      .eq('participant_id', data.participantId)
-      .eq('entry_date', today)
-      .single() as any;
+      .select('entry_date')
+      .eq('participant_id', participation.id)
+      .eq('is_completed', true)
+      .lt('entry_date', targetDate);
 
-    if (existingEntry?.is_locked) {
-      return { success: false, error: 'Entry is locked and cannot be modified' };
-    }
+    const completedDates = new Set<string>((priorCompleted || []).map((e: any) => e.entry_date));
+    const score = scoreDailyEntry(dailyMetrics, metricData, challenge, streakBefore(completedDates, targetDate));
 
-    // Calculate points
-    const scoring = calculateEntryScore(
-      challenge.metrics || [],
-      data.metricData,
-      challenge,
-      currentStreak
+    // ---- Write -------------------------------------------------------------
+    // The participant is verified above; the write itself uses the service
+    // role so that a stale is_locked flag on the row can never block it and so
+    // no RLS policy can silently turn this into a no-op.
+    const admin = createServiceRoleClient();
+
+    const nowIso = new Date().toISOString();
+    const { error: upsertError } = await admin.from('daily_entries').upsert(
+      {
+        participant_id: participation.id,
+        entry_date: targetDate,
+        metric_data: metricData,
+        is_completed: score.isCompleted,
+        notes,
+        is_locked: false,
+        points_earned: score.basePoints,
+        bonus_points: score.bonusPoints,
+        submitted_at: nowIso,
+        updated_at: nowIso,
+      } as any,
+      { onConflict: 'participant_id,entry_date' }
     );
 
-    const entryData = {
-      participant_id: data.participantId,
-      entry_date: today,
-      metric_data: data.metricData,
-      is_completed: data.isCompleted,
-      notes: data.notes || null,
-      is_locked: challenge.lock_entries_after_day || false,
-      points_earned: scoring.basePoints,
-      bonus_points: scoring.bonusPoints,
-      submitted_at: new Date().toISOString(),
-    };
+    if (upsertError) {
+      console.error('Entry upsert error:', upsertError);
+      throw upsertError;
+    }
 
-    if (existingEntry) {
-      // Update existing entry
-      // @ts-ignore
-      const { error } = await supabase
+    // Lazily finalize past days for lock challenges (there is no cron for it).
+    if (locksPastDays) {
+      const { error: lockError } = await admin
         .from('daily_entries')
-        .update(entryData as any)
-        .eq('id', existingEntry.id);
-
-      if (error) {
-        console.error('Update error:', error);
-        throw error;
-      }
-    } else {
-      // Create new entry
-      // @ts-ignore
-      const { error } = await supabase
-        .from('daily_entries')
-        .insert(entryData as any);
-
-      if (error) {
-        console.error('Insert error:', error);
-        throw error;
+        // @ts-ignore -- generated types are stale for this table (see ignoreBuildErrors)
+        .update({ is_locked: true } as any)
+        .eq('participant_id', participation.id)
+        .eq('is_locked', false)
+        .lt('entry_date', today);
+      if (lockError) {
+        console.error('Error locking past entries:', lockError);
       }
     }
 
-    // Update streak if completed
-    // Pass the client's target date to ensure correct streak calculation across timezones
-    if (data.isCompleted) {
-      await updateStreak(participation.id, today);
+    const { stats, error: statsError } = await refreshParticipantStats(admin, participation.id, today);
+    if (statsError) {
+      return {
+        success: false,
+        error: 'Your entry was saved, but your points and streak could not be updated. Please save again.',
+      };
     }
 
-    // Update participant's total points
-    await updateTotalPoints(participation.id);
-
-    // Check and award achievements
+    // Check and award achievements (reads the freshly refreshed stats)
     let newAchievements: EarnedAchievement[] = [];
     try {
-      newAchievements = await checkAndAwardAchievements(
-        participation.id,
-        participation.challenge_id
-      );
+      newAchievements = await checkAndAwardAchievements(participation.id, participation.challenge_id);
     } catch (achievementError) {
-      // Log but don't fail the entry save
       console.error('Error checking achievements:', achievementError);
     }
 
@@ -166,9 +228,20 @@ export async function saveDailyEntry(data: SaveEntryData) {
     revalidatePath('/dashboard');
     revalidatePath(`/challenges/${participation.challenge_id}`);
     revalidatePath(`/challenges/${participation.challenge_id}/progress`);
+    revalidatePath(`/challenges/${participation.challenge_id}/entries`);
     revalidatePath(`/challenges/${participation.challenge_id}/achievements`);
 
-    return { success: true, newAchievements };
+    return {
+      success: true,
+      newAchievements,
+      entry: {
+        date: targetDate,
+        isCompleted: score.isCompleted,
+        pointsEarned: score.basePoints,
+        bonusPoints: score.bonusPoints,
+      },
+      stats,
+    };
   } catch (error) {
     console.error('Error saving daily entry:', error);
     if (error instanceof Error) {
@@ -178,99 +251,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
   }
 }
 
-async function updateStreak(participantId: string, referenceDate: string) {
-  const supabase = await createClient();
-
-  try {
-    // Get all entries for this participant, ordered by date
-    const { data: entries } = await supabase
-      .from('daily_entries')
-      .select('entry_date, is_completed')
-      .eq('participant_id', participantId)
-      .eq('is_completed', true)
-      .order('entry_date', { ascending: false });
-
-    if (!entries || entries.length === 0) {
-      return;
-    }
-
-    // Calculate current streak
-    // Use the client's reference date (YYYY-MM-DD) to ensure correct timezone handling
-    let currentStreak = 0;
-    const today = parseLocalDate(referenceDate);
-
-    for (let i = 0; i < entries.length; i++) {
-      // Use parseLocalDate to correctly handle YYYY-MM-DD strings
-      const entryDate = parseLocalDate(entries[i].entry_date);
-
-      const dayDiff = Math.floor((today.getTime() - entryDate.getTime()) / (1000 * 60 * 60 * 24));
-
-      if (dayDiff === i) {
-        currentStreak++;
-      } else {
-        break;
-      }
-    }
-
-    // Get current longest streak
-    const { data: participant } = await supabase
-      .from('challenge_participants')
-      .select('longest_streak')
-      .eq('id', participantId)
-      .single() as any;
-
-    const longestStreak = Math.max(currentStreak, participant?.longest_streak || 0);
-
-    // Update streaks
-    await supabase
-      .from('challenge_participants')
-      .update({
-        current_streak: currentStreak,
-        longest_streak: longestStreak,
-      })
-      .eq('id', participantId);
-  } catch (error) {
-    console.error('Error updating streak:', error);
-  }
-}
-
-async function updateTotalPoints(participantId: string) {
-  const supabase = await createClient();
-
-  try {
-    // Sum all points from daily entries for this participant
-    const { data: dailyEntries } = await supabase
-      .from('daily_entries')
-      .select('points_earned, bonus_points')
-      .eq('participant_id', participantId);
-
-    // Sum all points from one-time task completions
-    const { data: onetimeCompletions } = await supabase
-      .from('onetime_task_completions')
-      .select('points_earned')
-      .eq('participant_id', participantId);
-
-    const dailyPoints = (dailyEntries || []).reduce((sum, entry) => {
-      return sum + (entry.points_earned || 0) + (entry.bonus_points || 0);
-    }, 0);
-
-    const onetimePoints = (onetimeCompletions || []).reduce((sum, completion) => {
-      return sum + (completion.points_earned || 0);
-    }, 0);
-
-    const totalPoints = dailyPoints + onetimePoints;
-
-    // Update participant's total points
-    await supabase
-      .from('challenge_participants')
-      .update({ total_points: totalPoints })
-      .eq('id', participantId);
-  } catch (error) {
-    console.error('Error updating total points:', error);
-  }
-}
-
-export async function deleteDailyEntry(entryId: string, challengeId: string) {
+export async function deleteDailyEntry(entryId: string, challengeId: string, timezone?: string) {
   const supabase = await createClient();
 
   const {
@@ -282,10 +263,9 @@ export async function deleteDailyEntry(entryId: string, challengeId: string) {
   }
 
   try {
-    // Get the entry and verify ownership (include entry_date for streak calculation)
     const { data: entry, error: fetchError } = await supabase
       .from('daily_entries')
-      .select('id, participant_id, is_locked, entry_date')
+      .select('id, participant_id, entry_date')
       .eq('id', entryId)
       .single() as any;
 
@@ -293,40 +273,65 @@ export async function deleteDailyEntry(entryId: string, challengeId: string) {
       return { success: false, error: 'Entry not found' };
     }
 
-    // Verify the entry belongs to the user's participation
+    // Verify the entry belongs to the user's participation in this challenge
     const { data: participation, error: participationError } = await supabase
       .from('challenge_participants')
-      .select('id, user_id')
+      .select('id, user_id, challenge_id')
       .eq('id', entry.participant_id)
       .eq('user_id', user.id)
+      .eq('challenge_id', challengeId)
       .single() as any;
 
     if (participationError || !participation) {
       return { success: false, error: 'Unauthorized to delete this entry' };
     }
 
-    // Check if entry is locked
-    if (entry.is_locked) {
-      return { success: false, error: 'Cannot delete a locked entry' };
+    const { data: challenge } = await supabase
+      .from('challenges')
+      .select('lock_entries_after_day, starts_at, ends_at, ended_at, grace_period_days')
+      .eq('id', challengeId)
+      .single() as any;
+
+    if (!challenge) {
+      return { success: false, error: 'Challenge not found' };
     }
 
-    // Delete the entry
-    const { error: deleteError } = await supabase
+    const { today, tz } = resolveToday(timezone);
+
+    if (!getChallengeState(challenge, new Date(), tz).isEntryAllowed) {
+      return { success: false, error: 'This challenge has ended and entries can no longer be changed' };
+    }
+
+    if (challenge.lock_entries_after_day && entry.entry_date < today) {
+      return { success: false, error: 'Entries for past days are locked in this challenge' };
+    }
+
+    const admin = createServiceRoleClient();
+    const { data: deleted, error: deleteError } = await admin
       .from('daily_entries')
       .delete()
-      .eq('id', entryId);
+      .eq('id', entryId)
+      .select('id');
 
     if (deleteError) {
       console.error('Delete error:', deleteError);
       throw deleteError;
     }
 
-    // Update streak and total points
-    // Use the deleted entry's date as reference for consistent timezone handling
-    await updateStreak(entry.participant_id, entry.entry_date);
-    await updateTotalPoints(entry.participant_id);
+    if (!deleted || deleted.length === 0) {
+      return { success: false, error: 'Entry not found' };
+    }
 
-    // Revalidate paths
+    // Recompute from what remains, using the user's real "today" as the
+    // streak reference -- not the deleted entry's date.
+    const { error: statsError } = await refreshParticipantStats(admin, participation.id, today);
+    if (statsError) {
+      return {
+        success: false,
+        error: 'The entry was deleted, but your points and streak could not be updated. Please refresh and try again.',
+      };
+    }
+
     revalidatePath('/dashboard/today');
     revalidatePath('/dashboard');
     revalidatePath(`/challenges/${challengeId}`);

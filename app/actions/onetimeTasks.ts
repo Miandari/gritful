@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { calculateMetricPoints } from '@/lib/utils/scoring';
 import type { OnetimeTaskCompletion } from '@/lib/validations/challenge';
+import { refreshParticipantStats } from '@/lib/utils/participantStats';
 import { parseLocalDate, getLocalDateFromISO, getLocalDateFromISOWithTimezone, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
 
 interface SaveOnetimeTaskData {
@@ -125,8 +126,17 @@ export async function saveOnetimeTaskCompletion(data: SaveOnetimeTaskData) {
       throw insertError;
     }
 
-    // Update participant's total points
-    await updateTotalPointsWithOnetime(participation.id);
+    // Update participant's totals (single source of truth)
+    const todayStr = data.timezone
+      ? getTodayDateStringWithTimezone(data.timezone)
+      : undefined;
+    const { error: statsError } = await refreshParticipantStats(supabase, participation.id, todayStr);
+    if (statsError) {
+      return {
+        success: false,
+        error: 'The task was saved, but your points could not be updated. Please refresh and try again.',
+      };
+    }
 
     // Revalidate paths
     revalidatePath('/dashboard/today');
@@ -223,8 +233,14 @@ export async function deleteOnetimeTaskCompletion(
       throw deleteError;
     }
 
-    // Update participant's total points
-    await updateTotalPointsWithOnetime(participantId);
+    // Update participant's totals (single source of truth)
+    const { error: statsError } = await refreshParticipantStats(supabase, participantId);
+    if (statsError) {
+      return {
+        success: false,
+        error: 'The completion was removed, but your points could not be updated. Please refresh and try again.',
+      };
+    }
 
     // Revalidate paths
     revalidatePath('/dashboard/today');
@@ -240,55 +256,6 @@ export async function deleteOnetimeTaskCompletion(
       return { success: false, error: error.message };
     }
     return { success: false, error: 'Failed to delete completion' };
-  }
-}
-
-/**
- * Update total points including one-time and periodic task completions
- */
-async function updateTotalPointsWithOnetime(participantId: string) {
-  const supabase = await createClient();
-
-  try {
-    // Sum all points from daily entries
-    const { data: dailyEntries } = await supabase
-      .from('daily_entries')
-      .select('points_earned, bonus_points')
-      .eq('participant_id', participantId);
-
-    // Sum all points from one-time completions
-    const { data: onetimeCompletions } = await supabase
-      .from('onetime_task_completions')
-      .select('points_earned')
-      .eq('participant_id', participantId);
-
-    // Sum all points from periodic completions (weekly/monthly)
-    const { data: periodicCompletions } = await supabase
-      .from('periodic_task_completions')
-      .select('points_earned')
-      .eq('participant_id', participantId);
-
-    const dailyPoints = (dailyEntries || []).reduce((sum, entry) => {
-      return sum + (entry.points_earned || 0) + (entry.bonus_points || 0);
-    }, 0);
-
-    const onetimePoints = (onetimeCompletions || []).reduce((sum, completion) => {
-      return sum + (completion.points_earned || 0);
-    }, 0);
-
-    const periodicPoints = (periodicCompletions || []).reduce((sum, completion) => {
-      return sum + (completion.points_earned || 0);
-    }, 0);
-
-    const totalPoints = dailyPoints + onetimePoints + periodicPoints;
-
-    // Update participant's total points
-    await supabase
-      .from('challenge_participants')
-      .update({ total_points: totalPoints })
-      .eq('id', participantId);
-  } catch (error) {
-    console.error('Error updating total points:', error);
   }
 }
 

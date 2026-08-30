@@ -141,7 +141,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
     setRecalculateMessage('');
 
     try {
-      const result = await recalculateAllPoints(challenge.id);
+      const result = await recalculateAllPoints(challenge.id, getUserTimezone());
 
       if (result.success) {
         setRecalculateMessage(
