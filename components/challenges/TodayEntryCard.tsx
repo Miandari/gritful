@@ -20,7 +20,7 @@ import {
   Calendar,
   Target
 } from 'lucide-react';
-import { saveDailyEntry } from '@/app/actions/entries';
+import { saveDailyEntry, type SaveEntrySocial } from '@/app/actions/entries';
 import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
 import { getCurrentWeek, getCurrentMonth, formatPeriodKey } from '@/lib/utils/periods';
 import { OnetimeTaskInput } from '@/components/daily-entry/OnetimeTaskInput';
@@ -80,6 +80,7 @@ export function TodayEntryCard({
   const [error, setError] = useState('');
   const [formData, setFormData] = useState<Record<string, any>>({});
   const [newAchievements, setNewAchievements] = useState<EarnedAchievement[]>([]);
+  const [social, setSocial] = useState<SaveEntrySocial | null>(null);
 
   // Compute today's date on CLIENT for correct timezone
   const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
@@ -228,6 +229,10 @@ export function TodayEntryCard({
 
       if (result.newAchievements && result.newAchievements.length > 0) {
         setNewAchievements(result.newAchievements);
+      }
+
+      if (result.social) {
+        setSocial(result.social);
       }
 
       toast.success('Entry saved!');
@@ -464,6 +469,33 @@ export function TodayEntryCard({
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
+            )}
+
+            {social && social.totalParticipants > 1 && (
+              <div className="mt-3 rounded-md border border-green-500/40 bg-green-500/10 p-3 text-sm">
+                <Link
+                  href={`/challenges/${challengeId}/progress`}
+                  className="font-medium text-green-600 dark:text-green-400 hover:underline"
+                >
+                  {social.rank === 1
+                    ? `You're leading the pack (#1 of ${social.totalParticipants})`
+                    : `You're #${social.rank} of ${social.totalParticipants}`}
+                </Link>
+                {social.rank > 1 && social.pointsToNext != null && social.nextUsername && (
+                  <div className="mt-0.5 text-muted-foreground">
+                    {social.pointsToNext} {social.pointsToNext === 1 ? 'point' : 'points'} behind {social.nextUsername}
+                  </div>
+                )}
+                {social.friendsCompletedCount > 0 && (
+                  <div className="mt-0.5 text-muted-foreground">
+                    {social.friendsCompletedToday.join(', ')}
+                    {social.friendsCompletedCount > social.friendsCompletedToday.length
+                      ? ` and ${social.friendsCompletedCount - social.friendsCompletedToday.length} others`
+                      : ''}{' '}
+                    also finished today
+                  </div>
+                )}
+              </div>
             )}
 
             <div className="mt-4 flex gap-2">

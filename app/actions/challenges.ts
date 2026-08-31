@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { ChallengeFormData } from '@/lib/validations/challenge';
 import { addDays } from 'date-fns';
+import { announceJoin } from '@/lib/notifications/joinAnnouncement';
 
 // Generate a unique invite code
 function generateInviteCode(length = 8): string {
@@ -197,6 +198,8 @@ export async function joinChallenge(
     };
   }
 
+  await announceJoin(challengeId, user.id);
+
   revalidatePath('/dashboard');
   revalidatePath(`/challenges/${challengeId}`);
 
@@ -252,6 +255,10 @@ export async function joinChallengeWithCode(
       alreadyMember: rpc?.already_member ?? false,
       challengeEnded: rpc?.challenge_ended ?? false,
     };
+  }
+
+  if (rpc.challenge_id) {
+    await announceJoin(rpc.challenge_id, user.id);
   }
 
   revalidatePath('/dashboard');

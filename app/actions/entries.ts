@@ -13,10 +13,22 @@ import {
 import { getChallengeState } from '@/lib/utils/challengeState';
 import { refreshParticipantStats } from '@/lib/utils/participantStats';
 import { checkAndAwardAchievements } from '@/lib/achievements/checkAchievements';
+import { notifyUser } from '@/lib/notifications/notify';
 import type { EarnedAchievement } from '@/lib/achievements/types';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_NOTES_LENGTH = 2000;
+const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100];
+
+export interface SaveEntrySocial {
+  rank: number;
+  totalParticipants: number;
+  totalPoints: number;
+  pointsToNext: number | null;
+  nextUsername: string | null;
+  friendsCompletedToday: string[];
+  friendsCompletedCount: number;
+}
 
 interface SaveEntryData {
   participantId: string;
@@ -72,7 +84,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
     // Verify the participation belongs to the user
     const { data: participation, error: participationError } = await supabase
       .from('challenge_participants')
-      .select('id, challenge_id, user_id, status')
+      .select('id, challenge_id, user_id, status, total_points, current_streak')
       .eq('id', data.participantId)
       .eq('user_id', user.id)
       .single() as any;
@@ -89,7 +101,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
     const { data: challenge } = await supabase
       .from('challenges')
       .select(
-        'lock_entries_after_day, metrics, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points'
+        'name, lock_entries_after_day, metrics, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points'
       )
       .eq('id', participation.challenge_id)
       .single() as any;
@@ -224,6 +236,122 @@ export async function saveDailyEntry(data: SaveEntryData) {
       console.error('Error checking achievements:', achievementError);
     }
 
+    // ---- The social moment: where do I stand now, and who else showed up? --
+    // Also produces leaderboard-overtake and streak-milestone notifications.
+    // Never allowed to fail the save.
+    let social: SaveEntrySocial | null = null;
+    try {
+      const myNewTotal = stats?.total_points ?? participation.total_points ?? 0;
+      const myOldTotal = participation.total_points ?? 0;
+
+      const { data: allParticipants } = (await admin
+        .from('challenge_participants')
+        .select('id, user_id, total_points')
+        .eq('challenge_id', participation.challenge_id)
+        .eq('status', 'active')) as {
+        data: { id: string; user_id: string; total_points: number | null }[] | null;
+      };
+
+      const others = (allParticipants || []).filter((p: any) => p.id !== participation.id);
+      const rank = 1 + others.filter((p: any) => (p.total_points || 0) > myNewTotal).length;
+      const nextAhead = others
+        .filter((p: any) => (p.total_points || 0) > myNewTotal)
+        .sort((a: any, b: any) => (a.total_points || 0) - (b.total_points || 0))[0];
+
+      // Which other participants completed the same day
+      const participantUserById = new Map<string, string>(others.map((p: any) => [p.id, p.user_id]));
+      let friendUserIds: string[] = [];
+      if (others.length > 0) {
+        const { data: doneToday } = (await admin
+          .from('daily_entries')
+          .select('participant_id')
+          .eq('entry_date', targetDate)
+          .eq('is_completed', true)
+          .in('participant_id', others.map((p: any) => p.id))) as {
+          data: { participant_id: string }[] | null;
+        };
+        friendUserIds = (doneToday || [])
+          .map((d: any) => participantUserById.get(d.participant_id))
+          .filter(Boolean) as string[];
+      }
+
+      // Usernames for the next-ahead participant and the friends who finished
+      const profileIds = Array.from(new Set([
+        ...(nextAhead ? [nextAhead.user_id] : []),
+        ...friendUserIds,
+        user.id,
+      ]));
+      const { data: profiles } = (await admin
+        .from('profiles')
+        .select('id, username')
+        .in('id', profileIds)) as { data: { id: string; username: string | null }[] | null };
+      const usernameById = new Map<string, string>(
+        (profiles || []).map((p: any) => [p.id, p.username || 'Someone'])
+      );
+
+      social = {
+        rank,
+        totalParticipants: others.length + 1,
+        totalPoints: myNewTotal,
+        pointsToNext: nextAhead ? (nextAhead.total_points || 0) - myNewTotal : null,
+        nextUsername: nextAhead ? usernameById.get(nextAhead.user_id) || null : null,
+        friendsCompletedToday: friendUserIds
+          .slice(0, 3)
+          .map((id) => usernameById.get(id) || 'Someone'),
+        friendsCompletedCount: friendUserIds.length,
+      };
+
+      // Leaderboard overtakes: anyone who was ahead of (or tied with) my old
+      // total and is now strictly behind my new one.
+      if (myNewTotal > myOldTotal) {
+        const myName = usernameById.get(user.id) || 'Someone';
+        const overtaken = others.filter(
+          (p: any) =>
+            p.user_id !== user.id &&
+            (p.total_points || 0) >= myOldTotal &&
+            (p.total_points || 0) < myNewTotal
+        );
+        for (const p of overtaken.slice(0, 10)) {
+          await notifyUser({
+            userId: p.user_id,
+            type: 'leaderboard_overtake',
+            category: 'leaderboard',
+            title: 'You have been passed',
+            message: `${myName} just passed you in "${challenge.name}"`,
+            data: { challenge_id: participation.challenge_id },
+            push: {
+              category: 'leaderboard',
+              url: `/challenges/${participation.challenge_id}/progress`,
+            },
+          });
+        }
+      }
+
+      // Streak milestones for the saver
+      const prevStreak = participation.current_streak || 0;
+      const newStreak = stats?.current_streak ?? 0;
+      if (
+        score.isCompleted &&
+        newStreak > prevStreak &&
+        STREAK_MILESTONES.includes(newStreak)
+      ) {
+        await notifyUser({
+          userId: user.id,
+          type: 'streak_milestone',
+          category: 'personal',
+          title: `${newStreak}-day streak`,
+          message: `You reached a ${newStreak}-day streak in "${challenge.name}"`,
+          data: { challenge_id: participation.challenge_id, streak: newStreak },
+          push: {
+            category: 'milestones',
+            url: `/challenges/${participation.challenge_id}`,
+          },
+        });
+      }
+    } catch (socialError) {
+      console.error('Post-save social effects failed:', socialError);
+    }
+
     revalidatePath('/dashboard/today');
     revalidatePath('/dashboard');
     revalidatePath(`/challenges/${participation.challenge_id}`);
@@ -241,6 +369,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
         bonusPoints: score.bonusPoints,
       },
       stats,
+      social,
     };
   } catch (error) {
     console.error('Error saving daily entry:', error);

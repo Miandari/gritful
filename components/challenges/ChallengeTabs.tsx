@@ -14,7 +14,7 @@ interface ChallengeTabsProps {
   children?: React.ReactNode
 }
 
-type TabValue = 'overview' | 'progress' | 'feed' | 'updates' | 'entries' | 'achievements'
+type TabValue = 'overview' | 'progress' | 'feed' | 'updates' | 'entries' | 'achievements' | 'participants'
 
 export function ChallengeTabs({
   challengeId,
@@ -34,6 +34,9 @@ export function ChallengeTabs({
     if (pathname.includes('/updates')) return 'updates'
     if (pathname.includes('/entries')) return 'entries'
     if (pathname.includes('/achievements')) return 'achievements'
+    // Members page renders inside the tab shell but has no trigger of its own;
+    // returning a distinct value keeps Overview from being wrongly highlighted.
+    if (pathname.includes('/participants')) return 'participants'
     return 'overview'
   }
 

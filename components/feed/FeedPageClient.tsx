@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { ActivityFeed } from './ActivityFeed';
 import { markActivityAsRead, type ActivityFeedItem } from '@/app/actions/activityFeed';
 
@@ -8,6 +9,8 @@ interface FeedPageClientProps {
   initialActivities: ActivityFeedItem[];
   challengeId: string;
   currentUserId: string;
+  currentUsername: string;
+  currentAvatarUrl: string | null;
   isCreator: boolean;
   isParticipant: boolean;
   total: number;
@@ -18,25 +21,37 @@ export function FeedPageClient({
   initialActivities,
   challengeId,
   currentUserId,
+  currentUsername,
+  currentAvatarUrl,
   isCreator,
   isParticipant,
   total,
   hasMore,
 }: FeedPageClientProps) {
-  // Mark activities as read when the component mounts (client-side only)
+  const router = useRouter();
+
+  // Mark activities as read on mount, then refresh the server-rendered
+  // layout so the Feed tab badge clears on this very visit.
   useEffect(() => {
-    if (currentUserId) {
-      markActivityAsRead({ challengeId }).catch((error) => {
+    if (!currentUserId) return;
+    markActivityAsRead({ challengeId })
+      .then((result) => {
+        if (result.success) {
+          router.refresh();
+        }
+      })
+      .catch((error) => {
         console.error('Error marking activities as read:', error);
       });
-    }
-  }, [challengeId, currentUserId]);
+  }, [challengeId, currentUserId, router]);
 
   return (
     <ActivityFeed
       initialActivities={initialActivities}
       challengeId={challengeId}
       currentUserId={currentUserId}
+      currentUsername={currentUsername}
+      currentAvatarUrl={currentAvatarUrl}
       isCreator={isCreator}
       isParticipant={isParticipant}
       total={total}

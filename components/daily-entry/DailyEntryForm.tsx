@@ -211,6 +211,11 @@ export default function DailyEntryForm({
         setNewAchievements(result.newAchievements);
       }
 
+      toast.success(
+        result.social && result.social.totalParticipants > 1
+          ? `Entry saved. You're #${result.social.rank} of ${result.social.totalParticipants}`
+          : 'Entry saved'
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save entry');

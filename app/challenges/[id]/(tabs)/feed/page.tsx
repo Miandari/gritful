@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { FeedPageClient } from '@/components/feed/FeedPageClient';
 import { getActivityFeed } from '@/app/actions/activityFeed';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from 'next/navigation';
 
 export default async function ChallengeFeedPage({
@@ -43,12 +42,11 @@ export default async function ChallengeFeedPage({
 
   const isParticipant = !!participant;
 
-  // Get activity feed
-  const feedResult = await getActivityFeed({
-    challengeId: id,
-    limit: 20,
-    offset: 0,
-  });
+  // Get activity feed and the viewer's profile (for the compose box)
+  const [feedResult, { data: myProfile }] = await Promise.all([
+    getActivityFeed({ challengeId: id, limit: 20, offset: 0 }),
+    supabase.from('profiles').select('username, avatar_url').eq('id', user.id).single() as any,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -62,33 +60,18 @@ export default async function ChallengeFeedPage({
         </div>
       </div>
 
-      {/* Activity Feed */}
-      {feedResult.activities && feedResult.activities.length > 0 ? (
-        <FeedPageClient
-          initialActivities={feedResult.activities}
-          challengeId={id}
-          currentUserId={user.id}
-          isCreator={isCreator}
-          isParticipant={isParticipant}
-          total={feedResult.total || 0}
-          hasMore={feedResult.hasMore || false}
-        />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>No Activity Yet</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-12 text-muted-foreground">
-              <p className="text-sm">
-                {isParticipant
-                  ? 'Start completing your daily entries to see them appear here!'
-                  : 'Activity from challenge participants will appear here once they start logging entries.'}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* Activity Feed (always mounted so mark-as-read runs even when empty) */}
+      <FeedPageClient
+        initialActivities={feedResult.activities || []}
+        challengeId={id}
+        currentUserId={user.id}
+        currentUsername={myProfile?.username || 'You'}
+        currentAvatarUrl={myProfile?.avatar_url || null}
+        isCreator={isCreator}
+        isParticipant={isParticipant}
+        total={feedResult.total || 0}
+        hasMore={feedResult.hasMore || false}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { MessageCard } from './MessageCard'
 import { Button } from '@/components/ui/button'
 import {
   deleteChallengeMessage,
+  getChallengeMessages,
   updateChallengeMessage,
   type ChallengeMessage,
 } from '@/app/actions/challengeMessages'
@@ -38,15 +39,14 @@ export function MessageFeed({
     setIsLoadingMore(true)
 
     try {
-      const response = await fetch(
-        `/api/challenges/${challengeId}/messages?offset=${offset}&limit=20`
-      )
-      const data = await response.json()
+      // Server action, same pattern as the activity feed's Load More.
+      // (The previous implementation fetched an API route that does not exist.)
+      const result = await getChallengeMessages({ challengeId, limit: 20, offset })
 
-      if (data.messages) {
-        setMessages([...messages, ...data.messages])
-        setOffset(offset + data.messages.length)
-        setHasMore(data.hasMore)
+      if (result.messages) {
+        setMessages([...messages, ...result.messages])
+        setOffset(offset + result.messages.length)
+        setHasMore(result.hasMore ?? false)
       }
     } catch (error) {
       console.error('Error loading more messages:', error)
@@ -86,16 +86,6 @@ export function MessageFeed({
     }
   }
 
-  const handleEdit = async (messageId: string) => {
-    // TODO: Implement edit modal
-    console.log('Edit message:', messageId)
-  }
-
-  const handleReply = async (messageId: string) => {
-    // TODO: Implement reply functionality
-    console.log('Reply to message:', messageId)
-  }
-
   if (messages.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
@@ -125,9 +115,7 @@ export function MessageFeed({
             currentUserId={currentUserId}
             isCreator={isCreator}
             onPin={handlePin}
-            onEdit={handleEdit}
             onDelete={handleDelete}
-            onReply={handleReply}
           />
         ))}
       </div>

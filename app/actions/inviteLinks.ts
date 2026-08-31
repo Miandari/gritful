@@ -3,6 +3,7 @@
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { nanoid } from 'nanoid';
+import { announceJoin } from '@/lib/notifications/joinAnnouncement';
 
 // Types for invite link settings
 export interface InviteLinkSettings {
@@ -511,6 +512,9 @@ export async function joinViaInviteLink(
     }
 
     if (rpc.result === 'joined') {
+      if (rpc.challenge_id) {
+        await announceJoin(rpc.challenge_id, user.id);
+      }
       revalidatePath('/dashboard');
       revalidatePath(`/challenges/${rpc.challenge_id}`);
     } else {

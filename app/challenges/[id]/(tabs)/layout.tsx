@@ -104,8 +104,8 @@ export default async function ChallengeLayout({
 
   const isCreator = challenge.creator_id === user?.id;
 
-  // Get participant count
-  if (challenge.is_public || isCreator) {
+  // Get participant count (participants can see their own roster via RLS)
+  if (challenge.is_public || isCreator || isParticipant) {
     const { count } = await supabase
       .from('challenge_participants')
       .select('*', { count: 'exact', head: true })
@@ -163,6 +163,14 @@ export default async function ChallengeLayout({
                 )}
                 {isCreator && <Badge variant="secondary">You created this</Badge>}
                 {isParticipant && !isCreator && <Badge variant="secondary">Participating</Badge>}
+                {participantCount > 0 && (
+                  <Link href={`/challenges/${id}/participants`}>
+                    <Badge variant="outline" className="flex items-center gap-1 hover:bg-accent transition-colors cursor-pointer">
+                      <Users className="h-3 w-3" />
+                      {participantCount} {participantCount === 1 ? 'member' : 'members'}
+                    </Badge>
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -208,7 +216,7 @@ export default async function ChallengeLayout({
                           <DropdownMenuItem asChild>
                             <Link href={`/challenges/${id}/participants`} className="cursor-pointer">
                               <Users className="mr-2 h-4 w-4" />
-                              Manage Participants
+                              Members
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem asChild>

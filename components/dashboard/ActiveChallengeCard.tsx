@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CreatorRibbon } from '@/components/challenges/CreatorBadge';
-import { Infinity, Clock, CalendarClock } from 'lucide-react';
+import { Infinity, Clock, CalendarClock, Trophy } from 'lucide-react';
 import { ChallengeStateResult } from '@/lib/utils/challengeState';
 import { ShareIconButton } from '@/components/challenges/ShareChallengeButton';
 import { cn } from '@/lib/utils';
@@ -34,6 +34,12 @@ interface ActiveChallengeCardProps {
   challengeState: ChallengeStateResult;
   recentEntries: { entry_date: string; is_completed: boolean }[];
   currentUserId: string;
+  leaderboard?: {
+    rank: number;
+    totalParticipants: number;
+    pointsToNext: number | null;
+    nextUsername: string | null;
+  };
 }
 
 export function ActiveChallengeCard({
@@ -42,6 +48,7 @@ export function ActiveChallengeCard({
   challengeState,
   recentEntries,
   currentUserId,
+  leaderboard,
 }: ActiveChallengeCardProps) {
   // Compute today's date on CLIENT for correct user timezone
   const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
@@ -190,6 +197,25 @@ export function ActiveChallengeCard({
                 </div>
               </div>
             </div>
+            {leaderboard && leaderboard.totalParticipants > 1 && (
+              <Link
+                href={`/challenges/${challenge.id}/progress`}
+                className="flex items-center justify-between rounded-md border px-3 py-1.5 text-sm hover:bg-accent transition-colors"
+              >
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <Trophy className="h-3.5 w-3.5" />
+                  Rank
+                </span>
+                <span className="font-medium">
+                  #{leaderboard.rank} of {leaderboard.totalParticipants}
+                  {leaderboard.rank === 1
+                    ? ' \u00b7 in the lead'
+                    : leaderboard.pointsToNext != null && leaderboard.nextUsername
+                      ? ` \u00b7 ${leaderboard.pointsToNext} pts behind ${leaderboard.nextUsername}`
+                      : ''}
+                </span>
+              </Link>
+            )}
             <div className="flex gap-2 pt-2">
               <Button asChild size="sm" className="flex-1">
                 <Link href={`/challenges/${challenge.id}`}>View</Link>

@@ -1,6 +1,8 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+import { notifyUser } from '@/lib/notifications/notify';
 
 export interface ActivityFeedItem {
   id: string;
@@ -74,28 +76,21 @@ export async function getActivityFeed({
       return { activities: [], total: 0, hasMore: false };
     }
 
-    // Get user's reactions for these activities
+    // One reactions query serves both the per-user reaction and the breakdown
     const activityIds = activities?.map((a) => a.id) || [];
-    const { data: userReactions } = await supabase
-      .from('activity_reactions')
-      .select('activity_id, reaction_type')
-      .in('activity_id', activityIds)
-      .eq('user_id', user.id);
+    const { data: allReactions } = activityIds.length
+      ? await supabase
+          .from('activity_reactions')
+          .select('activity_id, reaction_type, user_id')
+          .in('activity_id', activityIds)
+      : { data: [] as any[] };
 
-    // Create a map of activity_id -> reaction_type
-    const reactionMap = new Map(
-      userReactions?.map((r) => [r.activity_id, r.reaction_type]) || []
-    );
-
-    // Get all reactions for breakdown
-    const { data: allReactions } = await supabase
-      .from('activity_reactions')
-      .select('activity_id, reaction_type')
-      .in('activity_id', activityIds);
-
-    // Build reaction breakdown: activity_id -> { reaction_type -> count }
+    const reactionMap = new Map<string, string>();
     const reactionBreakdownMap = new Map<string, { [key: string]: number }>();
     allReactions?.forEach((reaction) => {
+      if (reaction.user_id === user.id) {
+        reactionMap.set(reaction.activity_id, reaction.reaction_type);
+      }
       if (!reactionBreakdownMap.has(reaction.activity_id)) {
         reactionBreakdownMap.set(reaction.activity_id, {});
       }
@@ -205,6 +200,38 @@ export async function addReaction({ activityId, reactionType }: AddReactionParam
       throw new Error('Failed to add reaction');
     }
 
+    // Tell the activity's owner someone cheered them on
+    try {
+      const { data: activity } = (await supabase
+        .from('challenge_activity_feed')
+        .select('user_id, challenge_id')
+        .eq('id', activityId)
+        .single()) as { data: { user_id: string; challenge_id: string } | null };
+
+      if (activity && activity.user_id !== user.id) {
+        const { data: me } = (await supabase
+          .from('profiles')
+          .select('username')
+          .eq('id', user.id)
+          .single()) as { data: { username: string | null } | null };
+
+        await notifyUser({
+          userId: activity.user_id,
+          type: 'activity_reaction',
+          category: 'social',
+          title: 'New reaction',
+          message: `${me?.username || 'Someone'} reacted to your activity`,
+          data: { challenge_id: activity.challenge_id, activity_id: activityId },
+          push: {
+            category: 'challenge_activity',
+            url: `/challenges/${activity.challenge_id}/feed`,
+          },
+        });
+      }
+    } catch (notifyError) {
+      console.error('[addReaction] notify failed:', notifyError);
+    }
+
     return { success: true };
   } catch (error) {
     console.error('[addReaction] Error:', error);
@@ -291,6 +318,38 @@ export async function addComment({ activityId, comment }: AddCommentParams) {
       throw new Error('Failed to add comment');
     }
 
+    // Tell the activity's owner about the comment
+    try {
+      const { data: activity } = (await supabase
+        .from('challenge_activity_feed')
+        .select('user_id, challenge_id')
+        .eq('id', activityId)
+        .single()) as { data: { user_id: string; challenge_id: string } | null };
+
+      if (activity && activity.user_id !== user.id) {
+        const { data: me } = (await supabase
+          .from('profiles')
+          .select('username')
+          .eq('id', user.id)
+          .single()) as { data: { username: string | null } | null };
+
+        await notifyUser({
+          userId: activity.user_id,
+          type: 'activity_comment',
+          category: 'social',
+          title: 'New comment',
+          message: `${me?.username || 'Someone'} commented: "${comment.trim().slice(0, 80)}"`,
+          data: { challenge_id: activity.challenge_id, activity_id: activityId },
+          push: {
+            category: 'challenge_activity',
+            url: `/challenges/${activity.challenge_id}/feed`,
+          },
+        });
+      }
+    } catch (notifyError) {
+      console.error('[addComment] notify failed:', notifyError);
+    }
+
     return { success: true, comment: data };
   } catch (error) {
     console.error('[addComment] Error:', error);
@@ -357,6 +416,10 @@ export async function markActivityAsRead({ challengeId }: MarkActivityAsReadPara
       console.error('[markActivityAsRead] Error:', error);
       throw new Error('Failed to mark as read');
     }
+
+    // Refresh the server-rendered layout so the Feed badge actually clears
+    revalidatePath(`/challenges/${challengeId}`);
+    revalidatePath(`/challenges/${challengeId}/feed`);
 
     return { success: true };
   } catch (error) {

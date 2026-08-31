@@ -1,7 +1,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { after } from 'next/server';
 
-type PushCategory = 'reminders' | 'milestones' | 'challenge_activity' | 'leaderboard';
+export type PushCategory = 'reminders' | 'milestones' | 'challenge_activity' | 'leaderboard';
 
 const PUSH_PREF_COLUMNS: Record<PushCategory, string> = {
   reminders: 'push_reminders',

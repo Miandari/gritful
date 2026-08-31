@@ -177,6 +177,7 @@ async function DashboardContent({ userId }: { userId: string }) {
   // Derive IDs needed by Batch B, with null-safe fallbacks (Supabase
   // returns { data: null, error } rather than throwing on query failure).
   const participationIds = activeChallenges.map(p => p.id);
+  const activeChallengeIds = activeChallenges.map(ac => ac.challenge_id);
   const featuredIds = featuredChallenges?.map(c => c.id) ?? [];
   const privateCreatedChallengeIds =
     myCreatedChallenges?.filter(c => !c.is_public).map(c => c.id) ?? [];
@@ -187,6 +188,7 @@ async function DashboardContent({ userId }: { userId: string }) {
     recentEntriesResult,
     participantCountsResult,
     pendingCountResult,
+    leaderboardRowsResult,
   ] = await Promise.all([
     participationIds.length > 0
       ? supabase
@@ -207,11 +209,65 @@ async function DashboardContent({ userId }: { userId: string }) {
           .in('challenge_id', privateCreatedChallengeIds)
           .eq('status', 'pending')
       : Promise.resolve({ count: 0 }),
+    // All active participants of the user's active challenges, for the
+    // per-card rank strip ("#2 of 5, 12 pts behind ...").
+    activeChallengeIds.length > 0
+      ? supabase
+          .from('challenge_participants')
+          .select('challenge_id, user_id, total_points')
+          .in('challenge_id', activeChallengeIds)
+          .eq('status', 'active')
+      : Promise.resolve({ data: [] as any[] }),
   ]);
 
   const recentEntries = recentEntriesResult.data ?? [];
   const participantCounts = participantCountsResult.data ?? null;
   const pendingJoinRequestsCount = pendingCountResult.count ?? 0;
+  const leaderboardRows = (leaderboardRowsResult.data ?? []) as {
+    challenge_id: string;
+    user_id: string;
+    total_points: number | null;
+  }[];
+
+  // Per-challenge standings for the rank strip on each active card.
+  const rowsByChallenge = new Map<string, { user_id: string; total_points: number }[]>();
+  for (const row of leaderboardRows) {
+    const list = rowsByChallenge.get(row.challenge_id) ?? [];
+    list.push({ user_id: row.user_id, total_points: row.total_points || 0 });
+    rowsByChallenge.set(row.challenge_id, list);
+  }
+
+  const nextAheadUserIds = new Set<string>();
+  const standingsByChallenge = new Map<string, {
+    rank: number;
+    totalParticipants: number;
+    pointsToNext: number | null;
+    nextUserId: string | null;
+  }>();
+
+  for (const ac of activeChallenges) {
+    const rows = rowsByChallenge.get(ac.challenge_id) ?? [];
+    const myPoints = ac.total_points || 0;
+    const others = rows.filter(r => r.user_id !== userId);
+    const rank = 1 + others.filter(r => r.total_points > myPoints).length;
+    const nextAhead = others
+      .filter(r => r.total_points > myPoints)
+      .sort((a, b) => a.total_points - b.total_points)[0] ?? null;
+    if (nextAhead) nextAheadUserIds.add(nextAhead.user_id);
+    standingsByChallenge.set(ac.challenge_id, {
+      rank,
+      totalParticipants: others.length + 1,
+      pointsToNext: nextAhead ? nextAhead.total_points - myPoints : null,
+      nextUserId: nextAhead?.user_id ?? null,
+    });
+  }
+
+  const { data: nextAheadProfiles } = nextAheadUserIds.size > 0
+    ? await supabase.from('profiles').select('id, username').in('id', [...nextAheadUserIds])
+    : { data: [] as any[] };
+  const nextAheadNames = new Map<string, string>(
+    (nextAheadProfiles ?? []).map((p: any) => [p.id, p.username || 'next'])
+  );
 
   // Calculate overall stats
   const totalPoints = activeChallenges.reduce((sum, p) => sum + (p.total_points || 0), 0);
@@ -357,6 +413,16 @@ async function DashboardContent({ userId }: { userId: string }) {
                         challengeState={challengeState}
                         recentEntries={participantEntries}
                         currentUserId={userId}
+                        leaderboard={(() => {
+                          const st = standingsByChallenge.get(participation.challenge_id);
+                          if (!st) return undefined;
+                          return {
+                            rank: st.rank,
+                            totalParticipants: st.totalParticipants,
+                            pointsToNext: st.pointsToNext,
+                            nextUsername: st.nextUserId ? nextAheadNames.get(st.nextUserId) ?? null : null,
+                          };
+                        })()}
                       />
                     );
                   })}

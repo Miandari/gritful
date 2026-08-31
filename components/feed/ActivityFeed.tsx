@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { type ActivityFeedItem, getActivityFeed } from '@/app/actions/activityFeed';
 import { EntryLogCard } from './cards/EntryLogCard';
+import { FeedComposer } from './FeedComposer';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SocialPostCard } from './cards/SocialPostCard';
 import { MilestoneCard } from './cards/MilestoneCard';
 import { AchievementCard } from './cards/AchievementCard';
@@ -13,6 +15,8 @@ interface ActivityFeedProps {
   initialActivities: ActivityFeedItem[];
   challengeId: string;
   currentUserId: string;
+  currentUsername: string;
+  currentAvatarUrl: string | null;
   isCreator: boolean;
   isParticipant: boolean;
   total: number;
@@ -23,6 +27,8 @@ export function ActivityFeed({
   initialActivities,
   challengeId,
   currentUserId,
+  currentUsername,
+  currentAvatarUrl,
   isCreator,
   isParticipant,
   total,
@@ -110,6 +116,33 @@ export function ActivityFeed({
 
   return (
     <div className="space-y-4">
+      {/* Compose box: the cheapest, highest-value social action */}
+      {isParticipant && (
+        <FeedComposer
+          challengeId={challengeId}
+          currentUserId={currentUserId}
+          currentUsername={currentUsername}
+          currentAvatarUrl={currentAvatarUrl}
+          onPosted={(activity) => setActivities((prev) => [activity, ...prev])}
+        />
+      )}
+
+      {/* Empty state */}
+      {activities.length === 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>No activity yet</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              {isParticipant
+                ? 'Post a message above or complete your daily entry to get things started.'
+                : 'Activity from challenge participants will appear here once they start logging entries.'}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Activity items */}
       {activities.map((activity) => renderActivityCard(activity))}
 

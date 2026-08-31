@@ -3,17 +3,22 @@ import { notFound, redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import Link from 'next/link';
-import { ArrowLeft, UserPlus } from 'lucide-react';
+import { Flame, Trophy, UserPlus } from 'lucide-react';
 import RemoveParticipantButton from '@/components/challenges/RemoveParticipantButton';
 
 export const revalidate = 0;
 
-export default async function ParticipantsManagementPage({
-  params
+// Member roster for a challenge. Visible to every participant (and to anyone
+// for public challenges) -- "who am I in this with" is one glance away.
+// Creator-only management controls are layered on top instead of gating the
+// whole page behind the creator check.
+export default async function ParticipantsPage({
+  params,
 }: {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -23,13 +28,12 @@ export default async function ParticipantsManagementPage({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login');
+    redirect(`/login?redirect=/challenges/${id}/participants`);
   }
 
-  // Fetch challenge
   const { data: challenge } = await supabase
     .from('challenges')
-    .select('*')
+    .select('id, name, creator_id, is_public')
     .eq('id', id)
     .single();
 
@@ -37,43 +41,45 @@ export default async function ParticipantsManagementPage({
     notFound();
   }
 
-  // Verify user is the creator
-  if (challenge.creator_id !== user.id) {
+  const isCreator = challenge.creator_id === user.id;
+
+  const { data: myParticipation } = await supabase
+    .from('challenge_participants')
+    .select('id, status')
+    .eq('challenge_id', id)
+    .eq('user_id', user.id)
+    .single();
+
+  const isActiveParticipant = myParticipation?.status === 'active';
+
+  if (!isCreator && !isActiveParticipant && !challenge.is_public) {
     redirect(`/challenges/${id}`);
   }
 
-  // Fetch all participants
-  const { data: participants, error: participantsError } = await supabase
+  // Roster, best score first (schema-cache workaround: fetch profiles separately)
+  const { data: participants } = await supabase
     .from('challenge_participants')
     .select('id, user_id, joined_at, status, current_streak, total_points')
     .eq('challenge_id', id)
-    .order('joined_at', { ascending: true });
+    .order('total_points', { ascending: false });
 
-  console.log('Participants query:', {
-    challengeId: id,
-    participants,
-    participantsError,
-    count: participants?.length || 0
-  });
+  const userIds = participants?.map((p) => p.user_id) || [];
+  const { data: profiles } = userIds.length
+    ? await supabase.from('profiles').select('id, username, avatar_url').in('id', userIds)
+    : { data: [] as any[] };
 
-  // Fetch profiles
-  const userIds = participants?.map(p => p.user_id) || [];
-  const { data: profiles } = await supabase
-    .from('profiles')
-    .select('id, username, avatar_url')
-    .in('id', userIds);
+  const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
 
-  const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
-
-  const participantsWithProfiles = participants?.map(p => ({
+  const members = (participants || []).map((p) => ({
     ...p,
     profile: profileMap.get(p.user_id),
     isCreator: p.user_id === challenge.creator_id,
-  })) || [];
+    isSelf: p.user_id === user.id,
+  }));
 
-  // Fetch pending join requests for private challenges
+  // Pending join requests: creator only, private challenges only
   let pendingRequestsCount = 0;
-  if (!challenge.is_public) {
+  if (isCreator && !challenge.is_public) {
     const { count } = await supabase
       .from('challenge_join_requests')
       .select('*', { count: 'exact', head: true })
@@ -83,104 +89,120 @@ export default async function ParticipantsManagementPage({
   }
 
   return (
-    <div className="min-h-screen bg-background py-8">
-      <div className="mx-auto max-w-4xl px-4">
-        <div className="mb-8">
-          <Button asChild variant="ghost" className="mb-4">
-            <Link href={`/challenges/${id}`}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Challenge
-            </Link>
-          </Button>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold">Members</h2>
+        <p className="text-sm text-muted-foreground">
+          Everyone in this challenge, ranked by points
+        </p>
+      </div>
 
-          <h1 className="text-3xl font-bold text-foreground">Manage Participants</h1>
-          <p className="mt-2 text-gray-600">{challenge.name}</p>
-        </div>
-
-        {/* Pending Join Requests Section - for private challenges */}
-        {!challenge.is_public && (
-          <Card className={`mb-6 ${pendingRequestsCount > 0 ? 'border-amber-500 dark:border-amber-400' : ''}`}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <UserPlus className="h-5 w-5 text-muted-foreground" />
-                  <CardTitle>Pending Join Requests</CardTitle>
-                </div>
-                {pendingRequestsCount > 0 && (
-                  <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                    {pendingRequestsCount} pending
-                  </Badge>
-                )}
-              </div>
-              <CardDescription>
-                {pendingRequestsCount > 0
-                  ? `${pendingRequestsCount} ${pendingRequestsCount === 1 ? 'person is' : 'people are'} waiting to join`
-                  : 'No pending requests at the moment'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild variant={pendingRequestsCount > 0 ? 'default' : 'outline'}>
-                <Link href="/challenges/requests">
-                  {pendingRequestsCount > 0 ? 'Review Requests' : 'View Request History'}
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        <Card>
+      {isCreator && !challenge.is_public && (
+        <Card className={pendingRequestsCount > 0 ? 'border-amber-500 dark:border-amber-400' : ''}>
           <CardHeader>
-            <CardTitle>Participants ({participantsWithProfiles.length})</CardTitle>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-muted-foreground" />
+                <CardTitle className="text-base">Pending Join Requests</CardTitle>
+              </div>
+              {pendingRequestsCount > 0 && (
+                <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                  {pendingRequestsCount} pending
+                </Badge>
+              )}
+            </div>
             <CardDescription>
-              View and manage who can participate in this challenge
+              {pendingRequestsCount > 0
+                ? `${pendingRequestsCount} ${pendingRequestsCount === 1 ? 'person is' : 'people are'} waiting to join`
+                : 'No pending requests at the moment'}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {participantsWithProfiles.length === 0 ? (
-              <p className="text-gray-600 text-center py-8">No participants yet</p>
-            ) : (
-              <div className="space-y-3">
-                {participantsWithProfiles.map((participant) => (
-                  <div
-                    key={participant.id}
-                    className="flex items-center justify-between border rounded-lg p-4"
-                  >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium">
-                          {participant.profile?.username || 'Unknown User'}
-                        </span>
-                        {participant.isCreator && (
-                          <Badge variant="secondary" className="text-xs">Creator</Badge>
-                        )}
-                        <Badge
-                          variant={participant.status === 'active' ? 'default' : 'outline'}
-                          className="text-xs capitalize"
-                        >
-                          {participant.status}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-4 text-sm text-gray-600">
-                        <span>Joined {format(new Date(participant.joined_at), 'MMM d, yyyy')}</span>
-                        <span>Streak: {participant.current_streak} days</span>
-                        <span>Points: {participant.total_points || 0}</span>
-                      </div>
-                    </div>
-
-                    {!participant.isCreator && (
-                      <RemoveParticipantButton
-                        participantId={participant.id}
-                        participantName={participant.profile?.username || 'this user'}
-                        challengeId={id}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+            <Button asChild variant={pendingRequestsCount > 0 ? 'default' : 'outline'} size="sm">
+              <Link href="/challenges/requests">
+                {pendingRequestsCount > 0 ? 'Review Requests' : 'View Request History'}
+              </Link>
+            </Button>
           </CardContent>
         </Card>
-      </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            {members.length} {members.length === 1 ? 'member' : 'members'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {members.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">No participants yet</p>
+          ) : (
+            <div className="space-y-3">
+              {members.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center justify-between gap-3 border rounded-lg p-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <Avatar className="h-9 w-9">
+                      <AvatarImage src={member.profile?.avatar_url || undefined} />
+                      <AvatarFallback>
+                        {(member.profile?.username || '??').slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {member.profile?.username ? (
+                          <Link
+                            href={`/profile/${member.profile.username}`}
+                            className="font-medium hover:underline truncate"
+                          >
+                            {member.profile.username}
+                          </Link>
+                        ) : (
+                          <span className="font-medium">Unknown User</span>
+                        )}
+                        {member.isSelf && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                        {member.isCreator && (
+                          <Badge variant="secondary" className="text-xs">Creator</Badge>
+                        )}
+                        {member.status !== 'active' && (
+                          <Badge variant="outline" className="text-xs capitalize">
+                            {member.status}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Trophy className="h-3 w-3" />
+                          {member.total_points || 0} pts
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Flame className="h-3 w-3" />
+                          {member.current_streak || 0} day streak
+                        </span>
+                        <span className="hidden sm:inline">
+                          Joined {format(new Date(member.joined_at), 'MMM d, yyyy')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {isCreator && !member.isCreator && (
+                    <RemoveParticipantButton
+                      participantId={member.id}
+                      participantName={member.profile?.username || 'this user'}
+                      challengeId={id}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import type { Achievement, ParticipantStats, EarnedAchievement } from './types';
 import { parseLocalDate, getLocalDateFromISO } from '@/lib/utils/dates';
 
@@ -202,7 +202,10 @@ async function postAchievementToFeed(
   challengeId: string,
   achievement: Achievement
 ): Promise<void> {
-  const supabase = await createClient();
+  // The feed's only client INSERT policy is for social posts, so this insert
+  // must use the service role -- with the user client it was silently
+  // rejected by RLS and no achievement ever reached the feed.
+  const supabase = createServiceRoleClient();
 
   // Get user_id from participant
   const { data: participant } = await supabase
@@ -213,7 +216,7 @@ async function postAchievementToFeed(
 
   if (!participant) return;
 
-  await supabase
+  const { error } = await supabase
     .from('challenge_activity_feed')
     .insert({
       challenge_id: challengeId,
@@ -227,6 +230,10 @@ async function postAchievementToFeed(
         achievement_icon: achievement.icon,
         achievement_category: achievement.category,
       },
-    });
+    } as any);
+
+  if (error) {
+    console.error('[postAchievementToFeed] insert failed:', error);
+  }
 }
 
