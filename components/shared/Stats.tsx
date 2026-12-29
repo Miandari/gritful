@@ -7,7 +7,7 @@ interface Stat {
 /** A few numbers on one line, without a box around each. */
 export function Stats({ items }: { items: Stat[] }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-10">
+    <dl className={`grid gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-10 ${items.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
       {items.map(({ label, value, note }) => (
         <div key={label}>
           <dt className="text-sm text-muted-foreground">{label}</dt>

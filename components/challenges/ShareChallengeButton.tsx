@@ -123,8 +123,7 @@ export default function ShareChallengeButton({
         size="sm"
         onClick={() => setOpen(true)}
       >
-        <Share2 className="h-4 w-4" />
-        Share
+        Invite
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

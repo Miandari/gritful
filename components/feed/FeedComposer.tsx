@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { createSocialPost, type ActivityFeedItem } from '@/app/actions/activityFeed';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const MAX_LENGTH = 500;
@@ -60,30 +59,24 @@ export function FeedComposer({
   };
 
   return (
-    <Card>
-      <CardContent className="pt-4 pb-3">
+    <div className="flex items-end gap-3">
+      <label className="min-w-0 flex-1">
+        <span className="sr-only">Write to the group</span>
         <Textarea
           value={message}
           onChange={(e) => setMessage(e.target.value.slice(0, MAX_LENGTH))}
-          placeholder="Say something to the group..."
-          rows={2}
-          className="resize-none"
+          placeholder="Write to the group"
+          rows={1}
+          className="min-h-11 resize-none"
           disabled={isPosting}
         />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">
-            {message.length}/{MAX_LENGTH}
-          </span>
-          <Button size="sm" onClick={handlePost} disabled={!trimmed || isPosting}>
-            {isPosting ? (
-              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4 mr-1" />
-            )}
-            Post
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+        {message.length > MAX_LENGTH - 100 && (
+          <span className="mt-1 block text-sm text-muted-foreground">{MAX_LENGTH - message.length} left</span>
+        )}
+      </label>
+      <Button onClick={handlePost} disabled={!trimmed || isPosting}>
+        {isPosting ? 'Sending' : 'Send'}
+      </Button>
+    </div>
   );
 }

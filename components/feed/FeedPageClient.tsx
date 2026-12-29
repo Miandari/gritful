@@ -15,9 +15,11 @@ interface FeedPageClientProps {
   isParticipant: boolean;
   total: number;
   hasMore: boolean;
+  children?: React.ReactNode;
 }
 
 export function FeedPageClient({
+  children,
   initialActivities,
   challengeId,
   currentUserId,
@@ -56,6 +58,8 @@ export function FeedPageClient({
       isParticipant={isParticipant}
       total={total}
       hasMore={hasMore}
-    />
+    >
+      {children}
+    </ActivityFeed>
   );
 }

@@ -18,10 +18,9 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import { forgetUnsaved } from '@/lib/today/unsaved';
 import { forgetToday } from '@/lib/today/kept';
 import toast from 'react-hot-toast';
-import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { BottomNav } from './BottomNav';
+import { BottomNav, NewDot, currentPlace } from './BottomNav';
 import { Logo } from '@/components/shared/Logo';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
@@ -225,12 +224,11 @@ export function Navigation() {
   };
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard' },
     { href: '/dashboard/today', label: 'Today' },
     { href: '/dashboard/challenges', label: 'Challenges' },
-    { href: '/challenges/browse', label: 'Browse' },
-    { href: '/challenges/create', label: 'Create' },
+    { href: '/notifications', label: 'Inbox' },
   ];
+  const current = currentPlace(pathname);
 
   return (
     <>
@@ -238,7 +236,7 @@ export function Navigation() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
-            <Link href="/dashboard" aria-label="Gritful, home">
+            <Link href="/dashboard/today" aria-label="Gritful, home">
               <Logo />
             </Link>
             <div className="hidden gap-6 md:flex">
@@ -246,14 +244,15 @@ export function Navigation() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  aria-current={pathname === item.href ? 'page' : undefined}
+                  aria-current={current === item.href ? 'page' : undefined}
                   className={`flex h-16 items-center border-b-2 pt-0.5 transition-colors ${
-                    pathname === item.href
+                    current === item.href
                       ? 'border-primary font-medium'
                       : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {item.label}
+                  {item.href === '/notifications' && unreadCount > 0 && <NewDot />}
                 </Link>
               ))}
             </div>
@@ -264,17 +263,6 @@ export function Navigation() {
             {/* Nothing until we know who this is, so nobody sees the wrong buttons flash by */}
             {loading ? null : user ? (
               <>
-                {/* Notifications Bell */}
-                <Button asChild variant="ghost" size="icon" className="relative hidden md:inline-flex">
-                  <Link href="/notifications" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}>
-                    <Bell className="size-5" />
-                    {unreadCount > 0 && (
-                      <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground">
-                        {unreadCount > 9 ? '9+' : unreadCount}
-                      </span>
-                    )}
-                  </Link>
-                </Button>
 
                 {/* User Menu */}
                 <DropdownMenu>
@@ -302,9 +290,6 @@ export function Navigation() {
                     <DropdownMenuItem asChild>
                       <Link href="/profile?tab=settings">Settings</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/challenges/requests">Join Requests</Link>
-                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout}>Log out</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -312,11 +297,11 @@ export function Navigation() {
               </>
             ) : (
               <>
-                <Button asChild variant="ghost">
-                  <Link href="/login">Log In</Link>
+                <Button asChild variant="link" size="sm" className="px-2 font-normal">
+                  <Link href="/login">Log in</Link>
                 </Button>
-                <Button asChild>
-                  <Link href="/signup">Sign Up</Link>
+                <Button asChild size="sm">
+                  <Link href="/signup">Sign up</Link>
                 </Button>
               </>
             )}

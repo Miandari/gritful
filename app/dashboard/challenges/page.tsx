@@ -168,7 +168,7 @@ export default async function ChallengesPage({
     historyChallenges.length === 0;
 
   return (
-    <div className="space-y-6">
+    <main className="mx-auto max-w-5xl space-y-6 px-5 pt-7 pb-16 sm:pt-10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -177,6 +177,10 @@ export default async function ChallengesPage({
             {hasNoChallenges
               ? 'Start your journey by creating or joining a challenge'
               : `${activeChallenges.length} running`}
+            {' \u00b7 '}
+            <Link href="/challenges/join" className="text-foreground underline decoration-1 underline-offset-4">
+              Have a code?
+            </Link>
           </p>
         </div>
         <div className="flex gap-2">
@@ -543,6 +547,6 @@ export default async function ChallengesPage({
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </main>
   );
 }

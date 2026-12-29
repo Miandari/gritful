@@ -280,6 +280,9 @@ The look follows miandari.dev with a light touch. The earlier neon plan is dropp
 - **Today** (`components/today/`): big circle is something to do, small dot is a day. One tap marks, a second tap takes it back, and rows never move while someone is tapping. Every change saves on its own through `lib/hooks/useDayLog.tsx`, which sends only what changed (`changes` in `saveDailyEntry`), keeps it on screen when saving fails, and tries again.
 - Saves happen on every tap, so anything a save sets off (notifications, feed posts) must be safe to repeat. Use `wasNotified()`.
 - **The installed app opens on a copy of Today kept on the phone** (`lib/today/kept.ts`, `public/sw.js`), one per day, and refreshes behind it. The copy only answers a launch, never a reload, or an outdated page would come back forever. Logging out must remove it (`forgetToday`). Raise `CACHE_VERSION` in `sw.js` when its caching changes; that also drops the kept pages.
+- **Three places**: Today, Challenges, Inbox (`BottomNav.tsx`). `/dashboard` leads to Today and `/challenges/requests` to the Inbox.
+- **A challenge has two tabs**: Group (`GroupBoard`, everyone's week side by side, then messages) and My days (`MyDays`). The old addresses `/progress`, `/feed`, `/updates`, `/entries` and `/achievements` redirect, because emails and notifications already sent point there.
+- `useDays` holds what a day looks like and how it changes. Today and My days both use it, so a mark means the same in either place. Never load another member's `notes`.
 - Unsaved changes on Today wait in `localStorage` (`lib/today/unsaved.ts`), because iOS closes apps without warning.
 - The server runs in `cle1` (`vercel.json`), next to the database in Ohio. Move both together.
 - A task counts only on days it existed: always filter with `isMetricActiveOn()`.
@@ -288,7 +291,7 @@ Order of work:
 - [x] Repairs, streak bonus, logo
 - [x] Fonts, colors, shared pieces, cleanup
 - [x] Today screen
-- [ ] Challenge page (Group and My days) and Inbox
+- [x] Challenge page (Group and My days) and Inbox
 - [ ] Invite and create flow
 
 ### Email Notification System (Using Resend + Supabase)

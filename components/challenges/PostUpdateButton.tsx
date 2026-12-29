@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Plus } from 'lucide-react'
 import { PostUpdateModal } from './PostUpdateModal'
 
 interface PostUpdateButtonProps {
@@ -15,9 +14,8 @@ export function PostUpdateButton({ challengeId, participantCount }: PostUpdateBu
 
   return (
     <>
-      <Button onClick={() => setIsOpen(true)} size="default" className="w-full sm:w-auto">
-        <Plus className="mr-2 h-4 w-4" />
-        Post Update
+      <Button onClick={() => setIsOpen(true)} variant="outline" size="sm">
+        Post an update
       </Button>
 
       <PostUpdateModal

@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Settings, MoreVertical, Users, Infinity } from 'lucide-react';
+import { Settings, MoreVertical, Users } from 'lucide-react';
 import { BackButton } from '@/components/shared/BackButton';
 import Link from 'next/link';
 import DeleteChallengeButton from '@/components/challenges/DeleteChallengeButton';
@@ -19,7 +18,9 @@ import JoinChallengeButton from '@/components/challenges/JoinChallengeButton';
 import { ChallengeTabs } from '@/components/challenges/ChallengeTabs';
 import { EndChallengeButton } from '@/components/challenges/EndChallengeButton';
 import ShareChallengeButton from '@/components/challenges/ShareChallengeButton';
+import { dayIn, getTimezone } from '@/lib/today/load';
 import { getChallengeState } from '@/lib/utils/challengeState';
+import { getTodayDateString, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
 
 export default async function ChallengeLayout({
   children,
@@ -36,20 +37,12 @@ export default async function ChallengeLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  console.log('[Challenge Layout] User authenticated:', !!user, 'Challenge ID:', id);
-
   // Fetch challenge details
   const { data: challenge, error: challengeError } = await supabase
     .from('challenges')
     .select('*')
     .eq('id', id)
     .single();
-
-  console.log('[Challenge Layout] Challenge fetch result:', {
-    hasChallenge: !!challenge,
-    errorCode: challengeError?.code,
-    errorMessage: challengeError?.message,
-  });
 
   // IMPORTANT: PGRST116 means "0 rows returned" which can happen because:
   // 1. Challenge doesn't exist, OR
@@ -59,7 +52,6 @@ export default async function ChallengeLayout({
   if (challengeError?.code === 'PGRST116') {
     if (!user) {
       // No user + no rows = RLS is blocking, render minimal layout and let page handle auth
-      console.log('[Challenge Layout] RLS blocking unauthenticated user, rendering minimal layout');
       return <div className="min-h-screen bg-background">{children}</div>;
     } else {
       // Has user + no rows = challenge truly doesn't exist
@@ -107,6 +99,18 @@ export default async function ChallengeLayout({
   const challengeState = getChallengeState(challenge).state;
   const canStillJoin = challengeState !== 'archived' && challengeState !== 'grace_period';
 
+  const timezone = user ? await getTimezone(supabase, user.id) : undefined;
+  const today = timezone ? getTodayDateStringWithTimezone(timezone) : getTodayDateString();
+  const day = Math.round((Date.parse(today) - Date.parse(dayIn(timezone)(challenge.starts_at))) / 86400000) + 1;
+  const place =
+    challengeState === 'upcoming'
+      ? 'Not started yet'
+      : challengeState === 'archived' || challengeState === 'grace_period'
+        ? 'Ended'
+        : challenge.duration_days
+          ? `Day ${Math.min(day, challenge.duration_days)} of ${challenge.duration_days}`
+          : `Day ${day}`;
+
   // Get participant count (participants can see their own roster via RLS)
   if (challenge.is_public || isCreator || isParticipant) {
     const { count } = await supabase
@@ -152,29 +156,11 @@ export default async function ChallengeLayout({
               {challenge.description && (
                 <p className="mt-2 text-sm sm:text-base text-muted-foreground">{challenge.description}</p>
               )}
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Badge variant={challenge.is_public ? 'default' : 'secondary'}>
-                  {challenge.is_public ? 'Public' : 'Private'}
-                </Badge>
-                {challenge.ends_at === null ? (
-                  <Badge variant="outline" className="flex items-center gap-1">
-                    <Infinity className="h-3 w-3" />
-                    Ongoing
-                  </Badge>
-                ) : (
-                  <Badge variant="outline">{challenge.duration_days} days</Badge>
-                )}
-                {isCreator && <Badge variant="secondary">You created this</Badge>}
-                {isParticipant && !isCreator && <Badge variant="secondary">Participating</Badge>}
-                {participantCount > 0 && (
-                  <Link href={`/challenges/${id}/participants`}>
-                    <Badge variant="outline" className="flex items-center gap-1 hover:bg-accent transition-colors cursor-pointer">
-                      <Users className="h-3 w-3" />
-                      {participantCount} {participantCount === 1 ? 'member' : 'members'}
-                    </Badge>
-                  </Link>
-                )}
-              </div>
+              <p className="mt-1.5 text-muted-foreground">
+                {place}
+                {participantCount > 0 && ` \u00b7 ${participantCount} ${participantCount === 1 ? 'person' : 'people'}`}
+                {!challenge.is_public && ' \u00b7 private'}
+              </p>
             </div>
 
             {/* Action Buttons */}
@@ -203,9 +189,6 @@ export default async function ChallengeLayout({
               )}
               {isParticipant && (
                 <>
-                  <Button asChild size="sm">
-                    <Link href="/dashboard/today">Log today</Link>
-                  </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="outline" size="icon-sm" aria-label="More">

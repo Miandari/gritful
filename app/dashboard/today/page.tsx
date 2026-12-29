@@ -2,18 +2,14 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { EarlyTaps } from '@/components/today/EarlyTaps';
-import { TodayLine, type TodayChallenge } from '@/components/today/TodayLine';
+import { TodayLine } from '@/components/today/TodayLine';
+import type { TodayChallenge } from '@/lib/hooks/useDays';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/server';
 import { KEEP_FOR } from '@/lib/today/kept';
-import type { Task } from '@/lib/today/tasks';
+import { dayIn, getTimezone, loadDays } from '@/lib/today/load';
 import { getChallengeState } from '@/lib/utils/challengeState';
-import {
-  getLocalDateFromISO,
-  getLocalDateFromISOWithTimezone,
-  getTodayDateString,
-  getTodayDateStringWithTimezone,
-} from '@/lib/utils/dates';
+import { getTodayDateString, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
 
 // A week to look back on, and enough before it to offer the last value again.
 const ENTRIES = 15;
@@ -29,8 +25,8 @@ export default async function TodayPage() {
     redirect('/login');
   }
 
-  const [{ data: preferences }, { data: participations }] = await Promise.all([
-    supabase.from('user_preferences').select('reminder_timezone').eq('user_id', user.id).maybeSingle() as any,
+  const [timezone, { data: participations }] = await Promise.all([
+    getTimezone(supabase, user.id),
     supabase
       .from('challenge_participants')
       .select('id, challenge_id, status, current_streak, joined_at, challenges (*)')
@@ -38,11 +34,7 @@ export default async function TodayPage() {
       .eq('status', 'active')
       .order('joined_at', { ascending: true }) as any,
   ]);
-
-  // The database starts everyone on UTC, which says nothing about where they are.
-  const timezone: string | undefined =
-    preferences?.reminder_timezone && preferences.reminder_timezone !== 'UTC' ? preferences.reminder_timezone : undefined;
-  const dayOf = (iso: string) => (timezone ? getLocalDateFromISOWithTimezone(iso, timezone) : getLocalDateFromISO(iso));
+  const dayOf = dayIn(timezone);
 
   const now = timezone ? getTodayDateStringWithTimezone(timezone) : getTodayDateString();
   // The phone asks for a copy to open on, for today or for tomorrow morning.
@@ -59,51 +51,7 @@ export default async function TodayPage() {
   const challenges: TodayChallenge[] = await Promise.all(
     mine
       .filter((p) => p.state.isEntryAllowed)
-      .map(async ({ id, challenge, state, current_streak, joined_at }) => {
-        const [entries, periodic, onetime] = (await Promise.all([
-          supabase
-            .from('daily_entries')
-            .select('entry_date, metric_data, is_completed, notes, updated_at')
-            .eq('participant_id', id)
-            .order('entry_date', { ascending: false })
-            .limit(ENTRIES),
-          supabase
-            .from('periodic_task_completions')
-            .select('task_id, period_start, value, completed_at')
-            .eq('participant_id', id)
-            .order('period_start', { ascending: false }),
-          supabase.from('onetime_task_completions').select('task_id, value, completed_at').eq('participant_id', id),
-        ])) as any[];
-
-        // An empty line because reading failed would invite people to mark everything again.
-        const failed = entries.error || periodic.error || onetime.error;
-        if (failed) throw new Error(failed.message);
-
-        const startDay = dayOf(challenge.starts_at);
-        const joinedDay = joined_at ? dayOf(joined_at) : startDay;
-        const firstEntry = entries.data.at(-1)?.entry_date;
-        const end = challenge.ended_at || challenge.ends_at;
-        return {
-          id: challenge.id,
-          participationId: id,
-          name: challenge.name,
-          tasks: (challenge.metrics || []) as Task[],
-          startDay,
-          // Days before someone joined don't count against them, unless they filled them in.
-          firstDay: [joinedDay > startDay ? joinedDay : startDay, firstEntry].filter(Boolean).sort()[0],
-          lastDay: end ? dayOf(end) : null,
-          durationDays: challenge.duration_days,
-          locksPastDays: Boolean(challenge.lock_entries_after_day),
-          currentStreak: current_streak || 0,
-          ended:
-            state.state === 'grace_period'
-              ? { ends_at: challenge.ends_at, ended_at: challenge.ended_at, state }
-              : null,
-          entries: entries.data,
-          periodic: periodic.data,
-          onetime: onetime.data,
-        };
-      })
+      .map((p) => loadDays(supabase, p, { timezone, limit: ENTRIES, at: reference }))
   );
   // What can still be done today comes first.
   challenges.sort((a, b) => Number(Boolean(a.ended)) - Number(Boolean(b.ended)));

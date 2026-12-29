@@ -101,12 +101,6 @@ export function MessageFeed({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-        <span>
-          {total} {total === 1 ? 'update' : 'updates'}
-        </span>
-      </div>
-
       <div className="space-y-4">
         {messages.map((message) => (
           <MessageCard

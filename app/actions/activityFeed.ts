@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { notifyUser } from '@/lib/notifications/notify';
+import { notifyUser, wasNotified } from '@/lib/notifications/notify';
 
 export interface ActivityFeedItem {
   id: string;
@@ -215,16 +215,18 @@ export async function addReaction({ activityId, reactionType }: AddReactionParam
           .eq('id', user.id)
           .single()) as { data: { username: string | null } | null };
 
+        const data = { challenge_id: activity.challenge_id, activity_id: activityId, by: user.id };
+        // Taking a cheer back and giving it again is still one cheer
+        if (await wasNotified(activity.user_id, 'activity_reaction', data)) return { success: true };
         await notifyUser({
           userId: activity.user_id,
           type: 'activity_reaction',
           category: 'social',
-          title: 'New reaction',
-          message: `${me?.username || 'Someone'} reacted to your activity`,
-          data: { challenge_id: activity.challenge_id, activity_id: activityId },
+          title: `${me?.username || 'Someone'} cheered you on`,
+          data,
           push: {
             category: 'challenge_activity',
-            url: `/challenges/${activity.challenge_id}/feed`,
+            url: `/challenges/${activity.challenge_id}#messages`,
           },
         });
       }
@@ -342,7 +344,7 @@ export async function addComment({ activityId, comment }: AddCommentParams) {
           data: { challenge_id: activity.challenge_id, activity_id: activityId },
           push: {
             category: 'challenge_activity',
-            url: `/challenges/${activity.challenge_id}/feed`,
+            url: `/challenges/${activity.challenge_id}#messages`,
           },
         });
       }

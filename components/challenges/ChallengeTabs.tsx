@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -14,12 +13,8 @@ interface ChallengeTabsProps {
 }
 
 const TABS = [
-  { path: '', label: 'Overview' },
-  { path: '/progress', label: 'Progress' },
-  { path: '/feed', label: 'Feed' },
-  { path: '/updates', label: 'Updates' },
-  { path: '/entries', label: 'Entries' },
-  { path: '/achievements', label: 'Achievements' },
+  { path: '', label: 'Group' },
+  { path: '/days', label: 'My days' },
 ]
 
 export function ChallengeTabs({
@@ -31,24 +26,14 @@ export function ChallengeTabs({
 }: ChallengeTabsProps) {
   const pathname = usePathname()
   const base = `/challenges/${challengeId}`
-  const counts: Record<string, number> = { '/feed': unreadActivityCount, '/updates': unreadCount }
-
-  // On a phone the row scrolls sideways; keep the current page's word in sight.
-  const row = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const current = row.current?.querySelector<HTMLElement>('[aria-current]')
-    if (row.current && current) {
-      row.current.scrollLeft = current.offsetLeft - (row.current.clientWidth - current.offsetWidth) / 2
-    }
-  }, [pathname])
+  const counts: Record<string, number> = { '': unreadActivityCount + unreadCount }
 
   return (
     <div>
       {isParticipant && (
         <nav
-          ref={row}
           aria-label="Challenge"
-          className="relative -mx-4 flex gap-6 overflow-x-auto border-b px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+          className="flex gap-6 border-b"
         >
           {TABS.map(({ path, label }) => {
             const isCurrent = pathname === base + path

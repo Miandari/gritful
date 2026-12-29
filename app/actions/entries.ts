@@ -367,7 +367,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
             data,
             push: {
               category: 'leaderboard',
-              url: `/challenges/${participation.challenge_id}/progress`,
+              url: `/challenges/${participation.challenge_id}`,
             },
           });
         }

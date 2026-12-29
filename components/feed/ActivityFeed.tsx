@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { type ActivityFeedItem, getActivityFeed } from '@/app/actions/activityFeed';
 import { FeedItem } from './FeedItem';
 import { FeedComposer } from './FeedComposer';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
@@ -18,9 +17,12 @@ interface ActivityFeedProps {
   isParticipant: boolean;
   total: number;
   hasMore: boolean;
+  /** Shown between the message box and the messages. */
+  children?: React.ReactNode;
 }
 
 export function ActivityFeed({
+  children,
   initialActivities,
   challengeId,
   currentUserId,
@@ -70,25 +72,11 @@ export function ActivityFeed({
         />
       )}
 
-      {/* Empty state */}
-      {activities.length === 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>No activity yet</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              {isParticipant
-                ? 'Post a message above or complete your daily entry to get things started.'
-                : 'Activity from challenge participants will appear here once they start logging entries.'}
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      {children}
 
       {/* Activity items */}
       <div>
-        {activities.map((activity) => (
+        {activities.filter((a) => a.activity_type !== 'entry_log' || a.comment_count > 0).map((activity) => (
           <FeedItem key={activity.id} activity={activity} currentUserId={currentUserId} />
         ))}
       </div>

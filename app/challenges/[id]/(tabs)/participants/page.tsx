@@ -1,3 +1,4 @@
+import EmailParticipantButton from '@/components/challenges/EmailParticipantButton';
 import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -117,8 +118,8 @@ export default async function ParticipantsPage({
           </CardHeader>
           <CardContent>
             <Button asChild variant={pendingRequestsCount > 0 ? 'default' : 'outline'} size="sm">
-              <Link href="/challenges/requests">
-                {pendingRequestsCount > 0 ? 'Review Requests' : 'View Request History'}
+              <Link href="/notifications">
+                {pendingRequestsCount > 0 ? 'Answer them' : 'Open the Inbox'}
               </Link>
             </Button>
           </CardContent>
@@ -182,11 +183,19 @@ export default async function ParticipantsPage({
                   </div>
 
                   {isCreator && !member.isCreator && (
-                    <RemoveParticipantButton
-                      participantId={member.id}
-                      participantName={member.profile?.username || 'this user'}
-                      challengeId={id}
-                    />
+                    <div className="flex shrink-0 items-center gap-4">
+                      <EmailParticipantButton
+                        challengeId={id}
+                        challengeName={challenge.name}
+                        participantUserId={member.user_id}
+                        participantUsername={member.profile?.username || 'this member'}
+                      />
+                      <RemoveParticipantButton
+                        participantId={member.id}
+                        participantName={member.profile?.username || 'this user'}
+                        challengeId={id}
+                      />
+                    </div>
                   )}
                 </div>
               ))}
