@@ -44,9 +44,12 @@ export function goalOf(task: Task): number | undefined {
 
 export const unitOf = (task: Task) => (task.type === 'duration' ? 'min' : task.config?.units || '');
 
-/** The most anyone can log in a day. */
+/**
+ * The most anyone can log in a day. The task builder stores the limit of an
+ * "at most" task as its maximum too, but going over it is worth recording.
+ */
 export const maxOf = (task: Task) =>
-  Math.min(task.config?.max || Infinity, task.type === 'duration' ? 1440 : Infinity);
+  Math.min((!isLimit(task) && task.config?.max) || Infinity, task.type === 'duration' ? 1440 : Infinity);
 
 /** How much one press of plus or minus changes: about a tenth of the goal, in round numbers. */
 export function stepOf(task: Task): number {

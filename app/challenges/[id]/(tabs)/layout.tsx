@@ -15,9 +15,10 @@ import DeleteChallengeButton from '@/components/challenges/DeleteChallengeButton
 import LeaveChallengeButton from '@/components/challenges/LeaveChallengeButton';
 import { AddOnetimeTaskMenuItem } from '@/components/challenges/AddOnetimeTaskMenuItem';
 import JoinChallengeButton from '@/components/challenges/JoinChallengeButton';
+import { DayCount } from '@/components/challenges/DayCount';
 import { ChallengeTabs } from '@/components/challenges/ChallengeTabs';
 import { EndChallengeButton } from '@/components/challenges/EndChallengeButton';
-import ShareChallengeButton from '@/components/challenges/ShareChallengeButton';
+import { InviteButton } from '@/components/challenges/InviteButton';
 import { dayIn, getTimezone } from '@/lib/today/load';
 import { getChallengeState } from '@/lib/utils/challengeState';
 import { getTodayDateString, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
@@ -101,15 +102,12 @@ export default async function ChallengeLayout({
 
   const timezone = user ? await getTimezone(supabase, user.id) : undefined;
   const today = timezone ? getTodayDateStringWithTimezone(timezone) : getTodayDateString();
-  const day = Math.round((Date.parse(today) - Date.parse(dayIn(timezone)(challenge.starts_at))) / 86400000) + 1;
   const place =
     challengeState === 'upcoming'
       ? 'Not started yet'
       : challengeState === 'archived' || challengeState === 'grace_period'
         ? 'Ended'
-        : challenge.duration_days
-          ? `Day ${Math.min(day, challenge.duration_days)} of ${challenge.duration_days}`
-          : `Day ${day}`;
+        : <DayCount startDay={dayIn(timezone)(challenge.starts_at)} days={challenge.duration_days} today={today} />;
 
   // Get participant count (participants can see their own roster via RLS)
   if (challenge.is_public || isCreator || isParticipant) {
@@ -178,13 +176,12 @@ export default async function ChallengeLayout({
                   requestStatus={joinRequest?.status}
                 />
               )}
-              {user && (
-                <ShareChallengeButton
+              {user && canStillJoin && (
+                <InviteButton
                   challengeId={id}
                   challengeName={challenge.name}
-                  challengeDurationDays={challenge.duration_days}
                   isPublic={challenge.is_public}
-                  isCreator={isCreator}
+                  isMain={isParticipant && participantCount === 1}
                 />
               )}
               {isParticipant && (

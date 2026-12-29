@@ -43,6 +43,7 @@ export async function getChallengePreview(challengeId: string): Promise<Challeng
     .from('challenges')
     .select('name, description, creator_id, starts_at, ends_at, duration_days, metrics')
     .eq('id', challengeId)
+    .eq('is_public', true) // the database checks this too
     .single() as any;
 
   if (error) {

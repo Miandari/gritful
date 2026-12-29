@@ -62,7 +62,6 @@ export async function Badges({ challengeId, participant }: BadgesProps) {
       completedEntriesCount={completedEntriesCount}
       startsAt={challenge.starts_at}
       endsAt={challenge.ends_at}
-      durationDays={challenge.duration_days}
     />
   );
 }

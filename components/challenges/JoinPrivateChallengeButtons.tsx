@@ -52,7 +52,7 @@ export default function JoinPrivateChallengeButtons({
           variant="outline"
           onClick={handleRequest}
           disabled={isSubmitting}
-          className="flex-1"
+          className="sm:flex-1"
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isSubmitting ? 'Sending...' : 'Request to Join'}
@@ -62,7 +62,7 @@ export default function JoinPrivateChallengeButtons({
           variant="secondary"
           onClick={handleOpenCodeModal}
           disabled={isSubmitting}
-          className="flex-1"
+          className="sm:flex-1"
         >
           <Key className="mr-2 h-4 w-4" />
           Enter Code

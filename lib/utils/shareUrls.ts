@@ -8,13 +8,6 @@ export function buildInviteShareUrl(token: string, baseUrl?: string): string {
   return `${baseUrl || APP_URL}/invite/${token}?ref=share`;
 }
 
-export function buildShareText(challengeName: string, durationDays: number | null): string {
-  if (durationDays) {
-    return `Join me in "${challengeName}" -- a ${durationDays}-day challenge on Gritful`;
-  }
-  return `Join me in "${challengeName}" on Gritful`;
-}
-
 /**
  * Validate redirect is a safe relative path.
  * Prevents open redirect via protocol-relative URLs (//evil.com)

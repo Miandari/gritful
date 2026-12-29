@@ -297,7 +297,7 @@ export function Navigation() {
               </>
             ) : (
               <>
-                <Button asChild variant="link" size="sm" className="px-2 font-normal">
+                <Button asChild variant="link" size="sm" className="px-2 font-normal max-[359px]:hidden">
                   <Link href="/login">Log in</Link>
                 </Button>
                 <Button asChild size="sm">

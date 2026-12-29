@@ -1,17 +1,17 @@
-import { Suspense } from 'react';
-import CreateChallengeContent from './CreateChallengeContent';
+import { redirect } from 'next/navigation';
+import { CreateForm } from '@/components/challenges/create/CreateForm';
+import { createClient } from '@/lib/supabase/server';
 
-export default function CreateChallengePage() {
+export default async function CreatePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login?redirect=/challenges/create');
+
   return (
-    <Suspense fallback={
-      <div className="flex min-h-[600px] items-center justify-center">
-        <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto"></div>
-          <p className="mt-2 text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    }>
-      <CreateChallengeContent />
-    </Suspense>
+    <div className="mx-auto max-w-xl px-5 pt-7 pb-16 sm:pt-10">
+      <CreateForm />
+    </div>
   );
 }

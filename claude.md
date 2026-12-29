@@ -283,6 +283,8 @@ The look follows miandari.dev with a light touch. The earlier neon plan is dropp
 - **Three places**: Today, Challenges, Inbox (`BottomNav.tsx`). `/dashboard` leads to Today and `/challenges/requests` to the Inbox.
 - **A challenge has two tabs**: Group (`GroupBoard`, everyone's week side by side, then messages) and My days (`MyDays`). The old addresses `/progress`, `/feed`, `/updates`, `/entries` and `/achievements` redirect, because emails and notifications already sent point there.
 - `useDays` holds what a day looks like and how it changes. Today and My days both use it, so a mark means the same in either place. Never load another member's `notes`.
+- **Inviting**: `InviteButton` opens the phone's share sheet. `components/invite/` is the page people land on. Pressing Join while signed out is remembered on the device, never in the address, so a link alone can't make anyone join.
+- **Creating** is one page (`components/challenges/create/CreateForm.tsx`); `lib/today/newTask.ts` turns what someone wrote into a stored task. New tasks are worth 10 points, because with 1 the streak bonus rounds to nothing.
 - Unsaved changes on Today wait in `localStorage` (`lib/today/unsaved.ts`), because iOS closes apps without warning.
 - The server runs in `cle1` (`vercel.json`), next to the database in Ohio. Move both together.
 - A task counts only on days it existed: always filter with `isMetricActiveOn()`.
@@ -292,7 +294,7 @@ Order of work:
 - [x] Fonts, colors, shared pieces, cleanup
 - [x] Today screen
 - [x] Challenge page (Group and My days) and Inbox
-- [ ] Invite and create flow
+- [x] Invite and create flow
 
 ### Email Notification System (Using Resend + Supabase)
 **Strategy**: Conservative defaults - only challenge updates enabled initially

@@ -41,15 +41,22 @@ export default async function BrowseChallengesPage({
 
   const creatorMap = new Map(creators?.map(c => [c.id, c]) || []);
 
+  // Visitors may not read who takes part, only how many. Each has its own counter.
+  const rpc = supabase.rpc.bind(supabase) as any;
+  const counts: Map<string, number> | null = user
+    ? new Map(
+        ((await rpc('get_challenge_participant_counts', { challenge_ids: (challenges || []).map((c) => c.id) })).data || []).map(
+          (row: any) => [row.challenge_id, Number(row.participant_count)]
+        )
+      )
+    : null;
+  const countPeople = async (id: string): Promise<number> =>
+    counts ? counts.get(id) || 0 : (await rpc('get_public_challenge_participant_count', { p_challenge_id: id })).data || 0;
+
   // Get participant counts and join request status for each challenge
   const challengesWithCounts = await Promise.all(
     (challenges || []).map(async (challenge) => {
-      // Count participants
-      const { count } = await supabase
-        .from('challenge_participants')
-        .select('*', { count: 'exact', head: true })
-        .eq('challenge_id', challenge.id)
-        .eq('status', 'active');
+      const count = await countPeople(challenge.id);
 
       // Check if current user is participating
       let isParticipating = false;

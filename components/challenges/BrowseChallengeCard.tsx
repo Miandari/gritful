@@ -93,7 +93,6 @@ export function BrowseChallengeCard({ challenge, currentUserId }: BrowseChalleng
                 <ShareIconButton
                   challengeId={challenge.id}
                   challengeName={challenge.name}
-                  durationDays={challenge.duration_days}
                 />
               )}
             <Badge

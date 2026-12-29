@@ -4,10 +4,9 @@ import { AddOnetimeTaskButton } from '@/components/challenges/AddOnetimeTaskButt
 import { BatchAddTasksModal } from '@/components/challenges/BatchAddTasksModal';
 import CopyInviteCodeButton from '@/components/challenges/CopyInviteCodeButton';
 import InviteLinkCard from '@/components/challenges/InviteLinkCard';
-import { describeTask } from '@/lib/today/describe';
+import { TaskList } from '@/components/challenges/TaskList';
 import type { Task } from '@/lib/today/tasks';
 import { getLocalDateFromISO, parseLocalDate } from '@/lib/utils/dates';
-import { getDeadlineText } from '@/lib/utils/deadlines';
 
 const day = (iso: string) => format(parseLocalDate(getLocalDateFromISO(iso)), 'MMMM d, yyyy');
 
@@ -26,21 +25,7 @@ export function AboutChallenge({
 
   return (
     <div className="max-w-xl">
-      <ul className="divide-y">
-        {tasks.map((task) => (
-          <li key={task.id} className="flex flex-wrap justify-between gap-x-4 py-2.5">
-            <span>
-              {task.name}
-              <span className="block text-sm text-muted-foreground">
-                {[describeTask(task), task.deadline && getDeadlineText(task.deadline).toLowerCase()].filter(Boolean).join(', ')}
-              </span>
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {task.points || 1} {(task.points || 1) === 1 ? 'point' : 'points'}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <TaskList tasks={tasks} />
       {isCreator && (
         <div className="mt-3 flex flex-wrap gap-2">
           <AddOnetimeTaskButton challengeId={challenge.id} challengeEndDate={challenge.ends_at} />
