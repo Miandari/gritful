@@ -25,3 +25,8 @@ export function getSafeRedirect(param: string | null): string {
   if (param.charAt(1) === '/' || param.charAt(1) === '\\') return '/dashboard';
   return param;
 }
+
+/** A link to log in or sign up that remembers where the person was heading. */
+export function withRedirect(path: '/login' | '/signup', redirect: string): string {
+  return redirect === '/dashboard' ? path : `${path}?redirect=${encodeURIComponent(redirect)}`;
+}

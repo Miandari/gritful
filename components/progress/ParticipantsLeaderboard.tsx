@@ -159,7 +159,7 @@ export function ParticipantsLeaderboard({
 
       {selectedParticipant && (
         <ParticipantDetailModal
-          participant={selectedParticipant}
+          participant={{ ...selectedParticipant, totalDays }}
           currentUserId={currentUserId}
           challengeId={challengeId}
           challengeName={challengeName}

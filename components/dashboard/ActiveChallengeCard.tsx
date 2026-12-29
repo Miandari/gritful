@@ -11,7 +11,8 @@ import { Infinity, Clock, CalendarClock, Trophy } from 'lucide-react';
 import { ChallengeStateResult } from '@/lib/utils/challengeState';
 import { ShareIconButton } from '@/components/challenges/ShareChallengeButton';
 import { cn } from '@/lib/utils';
-import { parseLocalDate, getLocalDateFromISO, calculateDisplayStreak, getDaysUntilStart } from '@/lib/utils/dates';
+import { parseLocalDate, getLocalDateFromISO, getDisplayStreak, getDaysUntilStart } from '@/lib/utils/dates';
+import { useToday } from '@/lib/hooks/useToday';
 
 interface ActiveChallengeCardProps {
   participation: {
@@ -50,8 +51,7 @@ export function ActiveChallengeCard({
   currentUserId,
   leaderboard,
 }: ActiveChallengeCardProps) {
-  // Compute today's date on CLIENT for correct user timezone
-  const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const todayDate = useToday();
 
   // Find today's entry from recent entries
   const todayEntry = useMemo(
@@ -59,11 +59,7 @@ export function ActiveChallengeCard({
     [recentEntries, todayDate]
   );
 
-  // Calculate display streak from entries (not stored value which may be stale)
-  const displayStreak = useMemo(
-    () => calculateDisplayStreak(recentEntries, todayDate),
-    [recentEntries, todayDate]
-  );
+  const displayStreak = getDisplayStreak(participation.current_streak, recentEntries, todayDate);
 
   // Calculate dates on CLIENT for correct user timezone
   const today = new Date();
@@ -189,7 +185,9 @@ export function ActiveChallengeCard({
               <div>
                 <div className="text-muted-foreground text-xs">Today</div>
                 <div className="font-semibold">
-                  {todayEntry?.is_completed ? (
+                  {isGracePeriod ? (
+                    <span className="text-muted-foreground">Ended</span>
+                  ) : todayEntry?.is_completed ? (
                     <span className="text-green-600">Done</span>
                   ) : (
                     <span className="text-amber-600">Pending</span>
@@ -220,7 +218,7 @@ export function ActiveChallengeCard({
               <Button asChild size="sm" className="flex-1">
                 <Link href={`/challenges/${challenge.id}`}>View</Link>
               </Button>
-              {!todayEntry?.is_completed && (
+              {!todayEntry?.is_completed && !isGracePeriod && (
                 <Button asChild size="sm" variant="outline" className="flex-1">
                   <Link href="/dashboard/today">Track Today</Link>
                 </Button>

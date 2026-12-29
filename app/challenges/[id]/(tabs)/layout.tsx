@@ -19,6 +19,7 @@ import JoinChallengeButton from '@/components/challenges/JoinChallengeButton';
 import { ChallengeTabs } from '@/components/challenges/ChallengeTabs';
 import { EndChallengeButton } from '@/components/challenges/EndChallengeButton';
 import ShareChallengeButton from '@/components/challenges/ShareChallengeButton';
+import { getChallengeState } from '@/lib/utils/challengeState';
 
 export default async function ChallengeLayout({
   children,
@@ -103,6 +104,8 @@ export default async function ChallengeLayout({
   }
 
   const isCreator = challenge.creator_id === user?.id;
+  const challengeState = getChallengeState(challenge).state;
+  const canStillJoin = challengeState !== 'archived' && challengeState !== 'grace_period';
 
   // Get participant count (participants can see their own roster via RLS)
   if (challenge.is_public || isCreator || isParticipant) {
@@ -176,6 +179,11 @@ export default async function ChallengeLayout({
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-2 sm:justify-end sm:flex-wrap">
+              {!user && challenge.is_public && canStillJoin && (
+                <Button asChild size="sm" className="w-full sm:w-auto">
+                  <Link href={`/challenges/${id}/join`}>Join this challenge</Link>
+                </Button>
+              )}
               {!isParticipant && user && !isCreator && (
                 <JoinChallengeButton
                   challengeId={id}

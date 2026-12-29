@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +9,9 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle, Clock, Infinity, ArrowUpRight } from 'lucide-react';
 import { ChallengeStateResult } from '@/lib/utils/challengeState';
 import { cn } from '@/lib/utils';
-import { parseLocalDate, getLocalDateFromISO, calculateDisplayStreak } from '@/lib/utils/dates';
+import { parseLocalDate, getLocalDateFromISO, getDisplayStreak } from '@/lib/utils/dates';
+import { useToday, useEntryDate } from '@/lib/hooks/useToday';
+import { EndedNotice } from '@/components/challenges/EndedNotice';
 import DailyEntryForm from '@/components/daily-entry/DailyEntryForm';
 
 interface TodayChallengeCardProps {
@@ -18,6 +20,8 @@ interface TodayChallengeCardProps {
     name: string;
     starts_at: string;
     ends_at: string | null;
+    ended_at?: string | null;
+    lock_entries_after_day?: boolean;
     duration_days: number | null;
     participation_id: string;
     current_streak: number;
@@ -46,8 +50,10 @@ export function TodayChallengeCard({
   onetimeCompletions,
   periodicCompletions,
 }: TodayChallengeCardProps) {
-  // Compute today's date on the CLIENT for correct user timezone
-  const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  // Today in the visitor's timezone. Unsaved changes keep the day they were typed for.
+  const today = useToday();
+  const [isDirty, setIsDirty] = useState(false);
+  const todayDate = useEntryDate(today, isDirty);
 
   // Find today's entry from the recent entries array
   const entry = useMemo(
@@ -60,11 +66,7 @@ export function TodayChallengeCard({
   const isGracePeriod = challengeState?.state === 'grace_period';
   const isOngoing = challenge.ends_at === null;
 
-  // Calculate display streak from entries (not stored value which may be stale)
-  const displayStreak = useMemo(
-    () => calculateDisplayStreak(recentEntries, todayDate),
-    [recentEntries, todayDate]
-  );
+  const displayStreak = getDisplayStreak(challenge.current_streak, recentEntries, today);
 
   // Calculate days elapsed on CLIENT for correct timezone
   const todayMidnight = new Date();
@@ -114,8 +116,8 @@ export function TodayChallengeCard({
                 {challengeState.daysRemainingInGrace}d grace
               </Badge>
             )}
-            <Badge variant="secondary">{displayStreak} day streak</Badge>
-            {isCompleted && (
+            {!isGracePeriod && <Badge variant="secondary">{displayStreak} day streak</Badge>}
+            {isCompleted && !isGracePeriod && (
               <Badge variant="default" className="bg-green-600 dark:bg-green-600">
                 <CheckCircle className="mr-1 h-3 w-3" />
                 Completed
@@ -130,7 +132,9 @@ export function TodayChallengeCard({
         </div>
       </CardHeader>
       <CardContent>
-        {isCompleted && isLocked ? (
+        {isGracePeriod ? (
+          <EndedNotice challenge={challenge} challengeState={challengeState} />
+        ) : isCompleted && isLocked ? (
           <Alert>
             <CheckCircle className="h-4 w-4" />
             <AlertDescription>
@@ -138,8 +142,16 @@ export function TodayChallengeCard({
             </AlertDescription>
           </Alert>
         ) : (
+          <>
+          {todayDate !== today && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              It is past midnight. This saves to {format(parseLocalDate(todayDate), 'EEEE, MMMM d')}.
+            </p>
+          )}
           <DailyEntryForm
-            challenge={challenge}
+            key={todayDate}
+            onDirtyChange={setIsDirty}
+            challenge={{ ...challenge, lock_entries_after_day: Boolean(challenge.lock_entries_after_day) }}
             participationId={challenge.participation_id}
             existingEntry={entry}
             isLocked={isLocked}
@@ -147,6 +159,7 @@ export function TodayChallengeCard({
             onetimeCompletions={onetimeCompletions}
             periodicCompletions={periodicCompletions}
           />
+          </>
         )}
       </CardContent>
     </Card>

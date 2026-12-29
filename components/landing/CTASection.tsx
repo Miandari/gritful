@@ -36,8 +36,7 @@ export function CTASection() {
 
             {/* Subheading */}
             <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              Start tracking your progress, compete with friends, and achieve your goals.
-              Join thousands of users already building better habits.
+              Start a challenge, invite a few friends, and keep each other going.
             </p>
 
             {/* CTAs */}

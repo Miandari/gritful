@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { DEFAULT_STREAK_BONUS_PERCENT, getStreakBonusPercent } from '@/lib/utils/scoring';
 import { parseLocalDate, getLocalDateFromISO, getLocalDateFromISOWithTimezone, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
 
 interface UpdateChallengeData {
@@ -31,7 +32,7 @@ export async function updateChallengeSettings(data: UpdateChallengeData) {
     // Verify user is the challenge creator and get challenge details
     const { data: challenge } = await supabase
       .from('challenges')
-      .select('creator_id, starts_at, ends_at, ended_at, grace_period_days')
+      .select('creator_id, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, creator_settings')
       .eq('id', data.challengeId)
       .single() as any;
 
@@ -90,6 +91,15 @@ export async function updateChallengeSettings(data: UpdateChallengeData) {
       enable_perfect_day_bonus: data.enable_perfect_day_bonus,
       perfect_day_bonus_points: data.perfect_day_bonus_points,
     };
+
+    // A streak bonus that is switched on now gets the current rule. One that was
+    // already on keeps the rule it started with, so running scores don't change.
+    if (data.enable_streak_bonus && !challenge.enable_streak_bonus && getStreakBonusPercent(challenge) === null) {
+      updateData.creator_settings = {
+        ...(challenge.creator_settings || {}),
+        streak_bonus_percent: DEFAULT_STREAK_BONUS_PERCENT,
+      };
+    }
 
     // Only update grace_period_days if provided
     if (data.grace_period_days !== undefined) {

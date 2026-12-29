@@ -1,5 +1,6 @@
 'use client';
 
+import { getStreakBonusPercent } from '@/lib/utils/scoring';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,6 +25,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
   const [metrics, setMetrics] = useState<MetricFormData[]>(challenge.metrics || []);
   const [enableStreakBonus, setEnableStreakBonus] = useState(challenge.enable_streak_bonus || false);
   const [streakBonusPoints, setStreakBonusPoints] = useState(challenge.streak_bonus_points || 5);
+  const usesOlderStreakRule = challenge.enable_streak_bonus && getStreakBonusPercent(challenge) === null;
   const [enablePerfectDayBonus, setEnablePerfectDayBonus] = useState(challenge.enable_perfect_day_bonus || false);
   const [perfectDayBonusPoints, setPerfectDayBonusPoints] = useState(challenge.perfect_day_bonus_points || 10);
   const [gracePeriodDays, setGracePeriodDays] = useState(challenge.grace_period_days ?? 7);
@@ -395,9 +397,11 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
                   Enable streak bonus
                 </Label>
                 <p className="text-sm text-gray-600">
-                  Award extra points based on current streak
+                  {usesOlderStreakRule
+                    ? 'This challenge started with an older rule: each day in a row adds these points again'
+                    : 'Each day in a row adds 4% to that day\'s points, up to 20% after five days'}
                 </p>
-                {enableStreakBonus && (
+                {enableStreakBonus && usesOlderStreakRule && (
                   <div className="mt-2">
                     <Label htmlFor="streak_bonus_points" className="text-xs">
                       Points per streak day

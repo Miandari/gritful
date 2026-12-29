@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getSafeRedirect } from '@/lib/utils/shareUrls';
+import { getSafeRedirect, withRedirect } from '@/lib/utils/shareUrls';
 import toast from 'react-hot-toast';
 
 export function SignupForm() {
@@ -16,7 +16,7 @@ export function SignupForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const router = useRouter();
+  const [sentTo, setSentTo] = useState('');
   const searchParams = useSearchParams();
   const supabase = createClient();
 
@@ -35,21 +35,32 @@ export function SignupForm() {
         throw new Error('Username must be at least 3 characters');
       }
 
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             username,
           },
+          // The confirmation link comes back to the page they were heading to.
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeRedirect)}`,
         },
       });
 
       if (error) throw error;
 
-      toast.success('Account created! Please check your email for verification.');
-      router.push(safeRedirect);
-      router.refresh();
+      if (data.session) {
+        // Full page navigation, so the server sees the new session cookies.
+        window.location.href = safeRedirect;
+        return;
+      }
+
+      // Supabase answers a repeated sign-up with a user that has no identities.
+      if (data.user && data.user.identities?.length === 0) {
+        throw new Error('This email already has an account. Log in instead.');
+      }
+
+      setSentTo(email);
     } catch (error: any) {
       toast.error(error.message || 'Failed to sign up');
     } finally {
@@ -79,6 +90,25 @@ export function SignupForm() {
     }
   };
 
+  if (sentTo) {
+    return (
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>Check your email</CardTitle>
+          <CardDescription>
+            We sent a link to {sentTo}. Open it in this browser
+            {safeRedirect === '/dashboard' ? ' to get started.' : ' and you will come back to where you were.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full" onClick={() => setSentTo('')}>
+            Use another email
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -106,6 +136,7 @@ export function SignupForm() {
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -119,6 +150,7 @@ export function SignupForm() {
             <Input
               id="password"
               type="password"
+              autoComplete="new-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -126,7 +158,7 @@ export function SignupForm() {
               disabled={loading}
               minLength={8}
             />
-            <p className="text-xs text-gray-500">Must be at least 8 characters</p>
+            <p className="text-xs text-muted-foreground">Must be at least 8 characters</p>
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>
@@ -171,9 +203,9 @@ export function SignupForm() {
           Google
         </Button>
 
-        <div className="text-center text-sm text-gray-600">
+        <div className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+          <Link href={withRedirect('/login', safeRedirect)} className="font-medium text-foreground underline underline-offset-4">
             Log in
           </Link>
         </div>

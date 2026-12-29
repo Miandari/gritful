@@ -38,6 +38,7 @@ interface SaveEntryData {
    * The value sent by the client is ignored.
    */
   isCompleted?: boolean;
+  /** Private to the person who wrote it. Leave out to keep the stored note. */
   notes?: string;
   /** YYYY-MM-DD in the user's timezone. Defaults to today. */
   targetDate?: string;
@@ -101,7 +102,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
     const { data: challenge } = await supabase
       .from('challenges')
       .select(
-        'name, lock_entries_after_day, metrics, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points'
+        'name, lock_entries_after_day, metrics, starts_at, ends_at, ended_at, grace_period_days, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points, creator_settings'
       )
       .eq('id', participation.challenge_id)
       .single() as any;
@@ -165,7 +166,10 @@ export async function saveDailyEntry(data: SaveEntryData) {
       }
     }
 
-    const notes = (data.notes || '').slice(0, MAX_NOTES_LENGTH) || null;
+    // Leave a stored note alone unless this save carries one. The challenge page
+    // has no note field, and saving from there must not erase what was written.
+    const notes =
+      data.notes === undefined ? undefined : data.notes.trim().slice(0, MAX_NOTES_LENGTH) || null;
 
     // The streak coming into this date, from the entries that precede it.
     const { data: priorCompleted } = await supabase
@@ -191,7 +195,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
         entry_date: targetDate,
         metric_data: metricData,
         is_completed: score.isCompleted,
-        notes,
+        ...(notes === undefined ? {} : { notes }),
         is_locked: false,
         points_earned: score.basePoints,
         bonus_points: score.bonusPoints,

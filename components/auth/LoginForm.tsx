@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { getSafeRedirect } from '@/lib/utils/shareUrls';
+import { getSafeRedirect, withRedirect } from '@/lib/utils/shareUrls';
 import toast from 'react-hot-toast';
 
 export function LoginForm() {
@@ -72,12 +72,18 @@ export function LoginForm() {
         <CardDescription>Log in to your Gritful account</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        {searchParams.get('problem') === 'signin' && (
+          <p role="alert" className="text-sm">
+            That did not finish signing you in. Log in here to continue.
+          </p>
+        )}
         <form onSubmit={handleEmailLogin} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -87,10 +93,16 @@ export function LoginForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link href="/forgot-password" className="text-sm text-muted-foreground underline underline-offset-4">
+                Forgot it?
+              </Link>
+            </div>
             <Input
               id="password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -141,9 +153,9 @@ export function LoginForm() {
           Google
         </Button>
 
-        <div className="text-center text-sm text-gray-600">
+        <div className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
-          <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+          <Link href={withRedirect('/signup', redirect)} className="font-medium text-foreground underline underline-offset-4">
             Sign up
           </Link>
         </div>

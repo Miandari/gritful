@@ -113,16 +113,32 @@ export default async function ProgressPage({
   const participantIds = allParticipants?.map(p => p.id) || [];
   const { data: allEntries } = await supabase
     .from('daily_entries')
-    .select('participant_id, entry_date, is_completed, metric_data, notes, points_earned, bonus_points, submitted_at')
+    .select('participant_id, entry_date, is_completed, metric_data, points_earned, bonus_points, submitted_at')
     .in('participant_id', participantIds)
     .order('entry_date', { ascending: true });
+
+  // Notes are private: fetch only the visitor's own.
+  const { data: myNotes } = await supabase
+    .from('daily_entries')
+    .select('entry_date, notes')
+    .eq('participant_id', myParticipation.id)
+    .not('notes', 'is', null);
+  const myNoteByDate = new Map((myNotes || []).map((e: any) => [e.entry_date, e.notes]));
+
+  // A creator can hide what each member logged from the other members.
+  const showDetails = challenge.show_participant_details !== false || challenge.creator_id === user.id;
 
   // Group entries by participant
   const entriesByParticipant = allEntries?.reduce((acc, entry) => {
     if (!acc[entry.participant_id]) {
       acc[entry.participant_id] = [];
     }
-    acc[entry.participant_id].push(entry);
+    const isMine = entry.participant_id === myParticipation.id;
+    acc[entry.participant_id].push({
+      ...(entry as any),
+      metric_data: isMine || showDetails ? entry.metric_data : null,
+      notes: isMine ? myNoteByDate.get(entry.entry_date) ?? null : null,
+    });
     return acc;
   }, {} as Record<string, any[]>) || {};
 

@@ -6,17 +6,18 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 interface UnsubscribePageProps {
-  params: {
+  params: Promise<{
     token: string
-  }
+  }>
 }
 
 export default async function UnsubscribePage({ params }: UnsubscribePageProps) {
+  const { token } = await params
   const supabase = await createClient()
 
   // Process unsubscribe using the database function
   const { data, error } = await supabase.rpc('process_unsubscribe', {
-    p_token: params.token,
+    p_token: token,
   })
 
   // Check if there's a result

@@ -83,6 +83,8 @@ export const useChallengeWizardStore = create<ChallengeWizardState>((set) => ({
   loadFromTemplate: (template) => {
     const metricsWithIds: MetricFormData[] = template.metrics.map((metric, index) => ({
       ...metric,
+      // Reminders only look at tasks whose frequency is written down.
+      frequency: 'daily',
       id: generateMetricId(),
       order: index,
     }));

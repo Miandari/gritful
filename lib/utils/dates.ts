@@ -112,51 +112,31 @@ export function getUserTimezone(): string {
 }
 
 /**
- * Calculate the current streak at display time.
+ * The streak to show on screen.
  *
- * IMPORTANT: The stored `current_streak` in the database is only updated when
- * saving an entry. If a user doesn't log for several days, the stored value
- * becomes stale. Use this function to calculate the accurate streak for display.
+ * The database keeps the real length in `current_streak`, refreshed on every
+ * save, but it goes stale when someone stops logging. Pages only load the last
+ * few entries, which is too few to count a long streak but enough to tell
+ * whether it is still alive. A streak ends when a full day has been missed, so
+ * an unlogged today does not break it: in the morning it still reads as it did
+ * the night before.
  *
- * A streak is the count of consecutive completed days ending with today.
- * If today is not completed, the streak is 0.
- *
- * @param entries - Array of entries with entry_date (YYYY-MM-DD) and is_completed
- * @param todayDate - Today's date in YYYY-MM-DD format (should be computed client-side)
- * @returns The current streak count
+ * @param storedStreak - challenge_participants.current_streak
+ * @param recentEntries - entries that cover at least today and yesterday
+ * @param todayDate - today in the user's timezone (YYYY-MM-DD)
  */
-export function calculateDisplayStreak(
-  entries: { entry_date: string; is_completed: boolean }[],
+export function getDisplayStreak(
+  storedStreak: number | null | undefined,
+  recentEntries: { entry_date: string; is_completed: boolean }[],
   todayDate: string
 ): number {
-  // Filter to only completed entries
-  const completedEntries = entries.filter(e => e.is_completed);
+  const yesterday = parseLocalDate(todayDate);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const alive = [todayDate, toLocalDateString(yesterday)];
 
-  if (completedEntries.length === 0) {
-    return 0;
-  }
-
-  // Create a Set of completed dates for fast lookup
-  const completedDates = new Set(completedEntries.map(e => e.entry_date));
-
-  // Start from today and count backwards
-  let streak = 0;
-  const today = parseLocalDate(todayDate);
-
-  for (let i = 0; i < 1000; i++) { // Safety limit
-    const checkDate = new Date(today);
-    checkDate.setDate(today.getDate() - i);
-    const dateStr = toLocalDateString(checkDate);
-
-    if (completedDates.has(dateStr)) {
-      streak++;
-    } else {
-      // Gap found - streak ends
-      break;
-    }
-  }
-
-  return streak;
+  return recentEntries.some((e) => e.is_completed && alive.includes(e.entry_date))
+    ? storedStreak || 0
+    : 0;
 }
 
 /**

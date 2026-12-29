@@ -371,7 +371,7 @@ async function DashboardContent({ userId }: { userId: string }) {
           <div className="space-y-6 lg:col-span-2">
             {/* Today's Progress Card */}
             <TodayProgressCard
-              activeChallenges={activeChallenges}
+              activeChallenges={activeChallenges.filter((c) => c.challengeState.state !== 'grace_period')}
               recentEntries={recentEntries || []}
             />
 

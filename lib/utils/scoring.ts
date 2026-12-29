@@ -213,6 +213,26 @@ export function hasMetricValue(value: any): boolean {
   return true;
 }
 
+/** A streak bonus stops growing after this many days in a row. */
+export const STREAK_BONUS_DAYS = 5;
+/** Extra points for a full streak, as a percentage of that day's points. */
+export const DEFAULT_STREAK_BONUS_PERCENT = 20;
+
+/**
+ * The streak rule a challenge was created with, or null for older challenges.
+ *
+ * Older challenges pay `streak_bonus_points` times the length of the streak,
+ * without a limit, so by day 30 the bonus outweighs the habits and one missed
+ * day costs about a month of points. Newer ones store a percentage in
+ * `creator_settings`. Each challenge keeps its rule, so nobody's score changes
+ * partway through.
+ */
+export function getStreakBonusPercent(challenge: { creator_settings?: unknown }): number | null {
+  const percent = (challenge.creator_settings as { streak_bonus_percent?: unknown } | null | undefined)
+    ?.streak_bonus_percent;
+  return typeof percent === 'number' && percent >= 0 ? percent : null;
+}
+
 export interface DailyEntryScore {
   /** True when at least one daily metric has a value AND every required daily metric scored. */
   isCompleted: boolean;
@@ -247,6 +267,7 @@ export function scoreDailyEntry(
     streak_bonus_points?: number | null;
     enable_perfect_day_bonus?: boolean | null;
     perfect_day_bonus_points?: number | null;
+    creator_settings?: unknown;
   },
   streakBefore: number
 ): DailyEntryScore {
@@ -260,12 +281,18 @@ export function scoreDailyEntry(
   let streakBonus = 0;
   let perfectDayBonus = 0;
 
-  if (isCompleted && challenge.enable_streak_bonus && streakBefore > 0) {
-    streakBonus = (challenge.streak_bonus_points || 5) * streakBefore;
-  }
-
   if (isCompleted && challenge.enable_perfect_day_bonus) {
     perfectDayBonus = challenge.perfect_day_bonus_points || 10;
+  }
+
+  if (isCompleted && challenge.enable_streak_bonus && streakBefore > 0) {
+    const percent = getStreakBonusPercent(challenge);
+    if (percent === null) {
+      streakBonus = (challenge.streak_bonus_points || 5) * streakBefore;
+    } else {
+      const share = Math.min(streakBefore, STREAK_BONUS_DAYS) / STREAK_BONUS_DAYS;
+      streakBonus = Math.round((basePoints + perfectDayBonus) * (percent / 100) * share);
+    }
   }
 
   const bonusPoints = streakBonus + perfectDayBonus;

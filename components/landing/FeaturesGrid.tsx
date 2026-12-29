@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TrendingUp, Users, Calendar, Trophy, Target, Zap, BarChart3, Bell } from 'lucide-react';
+import { TrendingUp, Users, Calendar, Trophy, Target, BarChart3, Bell } from 'lucide-react';
 import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 
 export function FeaturesGrid() {
@@ -16,21 +16,18 @@ export function FeaturesGrid() {
       title: 'Visual Progress Tracking',
       description: 'Watch your streaks grow with intuitive calendars, charts, and statistics that motivate you to keep going.',
       color: 'green',
-      stats: '12-day avg streak',
     },
     {
       icon: BarChart3,
       title: 'Custom Tasks',
       description: 'Track anything that matters to you. From workout minutes to books read, you define what success looks like.',
       color: 'blue',
-      stats: '50+ task types',
     },
     {
       icon: Calendar,
-      title: 'Smart Reminders',
-      description: 'Never miss a day with intelligent notifications that adapt to your schedule and habits.',
+      title: 'Daily Reminders',
+      description: 'Pick a time and get one reminder a day, only when something is still open.',
       color: 'purple',
-      stats: '98% completion rate',
     },
   ];
 
@@ -158,12 +155,6 @@ export function FeaturesGrid() {
                 {/* Content */}
                 <h4 className="text-xl font-bold text-white mb-3">{feature.title}</h4>
                 <p className="text-gray-400 mb-4">{feature.description}</p>
-
-                {/* Stats Badge */}
-                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm ${getColorClasses(feature.color, 'bg')} ${getColorClasses(feature.color, 'text')}`}>
-                  <Zap className="h-3 w-3" />
-                  {feature.stats}
-                </div>
 
                 {/* Hover Gradient Border Effect */}
                 <div

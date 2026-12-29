@@ -145,7 +145,7 @@ export function TemplateSelectionScreen({ onSelectTemplate }: TemplateSelectionS
                   {previewTemplate.settings.enable_streak_bonus && (
                     <div className="flex items-center justify-between p-2 bg-muted rounded">
                       <span>Streak Bonus</span>
-                      <Badge variant="secondary">+{previewTemplate.settings.streak_bonus_points} pts</Badge>
+                      <Badge variant="secondary">Up to +20%</Badge>
                     </div>
                   )}
                   {previewTemplate.settings.enable_perfect_day_bonus && (

@@ -61,7 +61,6 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
   const watchIsTemplate = watch('is_template');
   const watchShowParticipantDetails = watch('show_participant_details');
   const watchEnableStreakBonus = watch('enable_streak_bonus');
-  const watchStreakBonusPoints = watch('streak_bonus_points');
   const watchEnablePerfectDayBonus = watch('enable_perfect_day_bonus');
   const watchPerfectDayBonusPoints = watch('perfect_day_bonus_points');
   const watchGracePeriodDays = watch('grace_period_days');
@@ -258,23 +257,8 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                   Enable streak bonus
                 </Label>
                 <p className="text-sm text-gray-600">
-                  Award extra points based on current streak
+                  Each day in a row adds 4% to that day&apos;s points, up to 20% after five days
                 </p>
-                {watchEnableStreakBonus && (
-                  <div className="mt-2">
-                    <Label htmlFor="streak_bonus_points" className="text-xs">
-                      Points per streak day
-                    </Label>
-                    <Input
-                      id="streak_bonus_points"
-                      type="number"
-                      min="0"
-                      value={watchStreakBonusPoints}
-                      onChange={(e) => setValue('streak_bonus_points', Number(e.target.value))}
-                      className="mt-1 max-w-xs"
-                    />
-                  </div>
-                )}
               </div>
             </div>
 

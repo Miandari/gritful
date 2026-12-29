@@ -191,7 +191,7 @@ export function DayDetailModal({
           {/* Notes */}
           {entry?.notes && (
             <div className="bg-card rounded-lg border p-4">
-              <h3 className="font-semibold text-lg mb-3">Notes</h3>
+              <h3 className="font-semibold text-lg mb-3">Your private note</h3>
               <p className="text-foreground whitespace-pre-wrap">{entry.notes}</p>
             </div>
           )}

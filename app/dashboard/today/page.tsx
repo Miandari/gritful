@@ -147,7 +147,7 @@ export default async function TodayPage() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       {/* Header and Summary - client component for correct timezone */}
       <TodaySummary
-        activeChallenges={activeChallenges}
+        activeChallenges={activeChallenges.filter((c) => c.challengeState.state !== 'grace_period')}
         recentEntriesMap={recentEntriesMap}
       />
 
@@ -164,6 +164,8 @@ export default async function TodayPage() {
                 name: challenge.name,
                 starts_at: challenge.starts_at,
                 ends_at: challenge.ends_at,
+                ended_at: challenge.ended_at,
+                lock_entries_after_day: challenge.lock_entries_after_day,
                 duration_days: challenge.duration_days,
                 participation_id: challenge.participation_id,
                 current_streak: challenge.current_streak,

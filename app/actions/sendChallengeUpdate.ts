@@ -74,6 +74,8 @@ export async function sendChallengeUpdate(
 
     // Get active participant IDs - either from parameter or all active participants
     let userIds: string[]
+    // True when the message is for some members and not the whole group.
+    let isPrivate = false
 
     if (recipientUserIds && recipientUserIds.length > 0) {
       // If specific recipients are provided, verify they are active participants
@@ -94,6 +96,15 @@ export async function sendChallengeUpdate(
       }
 
       userIds = participants.map((p) => p.user_id)
+
+      // Picking everyone, the sender included, is a message to the group.
+      // Anything less is private, and so is a group whose size is unknown.
+      const { count: groupSize, error: countError } = await supabase
+        .from('challenge_participants')
+        .select('id', { count: 'exact', head: true })
+        .eq('challenge_id', challengeId)
+        .eq('status', 'active')
+      isPrivate = Boolean(countError) || groupSize === null || userIds.length < groupSize
     } else {
       // Get all active participants
       const { data: participants, error: participantsError } = await supabase
@@ -170,23 +181,25 @@ export async function sendChallengeUpdate(
       return { success: false, error: 'Failed to queue emails' }
     }
 
-    // Create a message record in challenge_messages table
-    // This preserves the email content in the in-app message feed
-    const { error: messageError } = await supabase
-      .from('challenge_messages')
-      .insert({
-        challenge_id: challengeId,
-        sender_id: user.id,
-        subject: trimmedSubject,
-        message: trimmedMessage,
-        sent_via_email: true,
-        recipient_count: queueEntries.length,
-      })
+    // Keep a copy in the group's messages, which every member can read. A
+    // message to only some members must never appear there.
+    if (!isPrivate) {
+      const { error: messageError } = await supabase
+        .from('challenge_messages')
+        .insert({
+          challenge_id: challengeId,
+          sender_id: user.id,
+          subject: trimmedSubject,
+          message: trimmedMessage,
+          sent_via_email: true,
+          recipient_count: queueEntries.length,
+        })
 
-    if (messageError) {
-      console.error('Error creating message record:', messageError)
-      // Don't fail the action - emails are already queued
-      // Just log the error since message creation is secondary
+      if (messageError) {
+        console.error('Error creating message record:', messageError)
+        // Don't fail the action - emails are already queued
+        // Just log the error since message creation is secondary
+      }
     }
 
     // Trigger email processor to send emails immediately

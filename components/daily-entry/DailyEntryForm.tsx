@@ -10,13 +10,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
-import { CheckCircle, AlertCircle, Trash2 } from 'lucide-react';
+import { AlertCircle, Trash2 } from 'lucide-react';
 import { saveDailyEntry, deleteDailyEntry } from '@/app/actions/entries';
 import { useRouter } from 'next/navigation';
 import { FileUpload } from '@/components/ui/file-upload';
 import { OnetimeTasksSection } from './OnetimeTasksSection';
 import { PeriodicTasksSection } from './PeriodicTasksSection';
 import { DurationInput } from './DurationInput';
+import { useEntryDraft } from '@/lib/hooks/useEntryDraft';
 import { AchievementQueue } from '@/components/achievements/AchievementPopup';
 import type { EarnedAchievement } from '@/lib/achievements/types';
 import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
@@ -81,6 +82,8 @@ interface DailyEntryFormProps {
   targetDate?: string; // YYYY-MM-DD format, defaults to today
   onetimeCompletions?: OnetimeCompletion[]; // Completions for one-time tasks
   periodicCompletions?: PeriodicCompletion[]; // Completions for weekly/monthly tasks
+  /** Told whenever the form gains or loses unsaved changes. */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
 export default function DailyEntryForm({
@@ -91,14 +94,14 @@ export default function DailyEntryForm({
   targetDate,
   onetimeCompletions = [],
   periodicCompletions = [],
+  onDirtyChange,
 }: DailyEntryFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<Record<string, any>>(
-    existingEntry?.metric_data || {}
-  );
+  const draft = useEntryDraft(existingEntry);
+  const formData = draft.values;
   const [newAchievements, setNewAchievements] = useState<EarnedAchievement[]>([]);
 
   // Compute effective date on CLIENT side - ensures correct user timezone
@@ -183,10 +186,9 @@ export default function DailyEntryForm({
     return { dailyTasks: daily, weeklyTasks: weekly, monthlyTasks: monthly, onetimeTasks: onetime };
   }, [challenge.metrics, effectiveDate]);
 
-  // Update form data when existingEntry changes (when user selects different date)
   useEffect(() => {
-    setFormData(existingEntry?.metric_data || {});
-  }, [existingEntry]);
+    onDirtyChange?.(draft.isDirty);
+  }, [draft.isDirty, onDirtyChange]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,7 +199,7 @@ export default function DailyEntryForm({
       const result = await saveDailyEntry({
         participantId: participationId,
         metricData: formData,
-        notes: formData.notes || '',
+        notes: draft.note,
         targetDate: effectiveDate,
         timezone: getUserTimezone(),
       });
@@ -205,6 +207,7 @@ export default function DailyEntryForm({
       if (!result.success) {
         throw new Error(result.error || 'Failed to save entry');
       }
+      draft.markSaved(formData, draft.note);
 
       // Show achievement popup if any new achievements were earned
       if (result.newAchievements && result.newAchievements.length > 0) {
@@ -225,10 +228,7 @@ export default function DailyEntryForm({
   };
 
   const updateMetricValue = (metricId: string, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      [metricId]: value,
-    }));
+    draft.setValue(metricId, value);
   };
 
   const handleDelete = async () => {
@@ -244,6 +244,7 @@ export default function DailyEntryForm({
         throw new Error(result.error || 'Failed to delete entry');
       }
 
+      draft.clear();
       toast.success('Entry deleted successfully');
       router.refresh();
     } catch (err) {
@@ -437,15 +438,17 @@ export default function DailyEntryForm({
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Additional Notes (Optional)</Label>
+            <Label htmlFor={`note-${participationId}`}>Private note</Label>
             <Textarea
-              id="notes"
-              value={formData.notes || ''}
-              onChange={(e) => updateMetricValue('notes', e.target.value)}
-              placeholder="Any additional thoughts or reflections..."
+              id={`note-${participationId}`}
+              value={draft.note}
+              onChange={(e) => draft.setNote(e.target.value)}
+              placeholder="Anything you want to remember about today"
+              maxLength={2000}
               disabled={isLocked}
               rows={3}
             />
+            <p className="text-xs text-muted-foreground">Not shown to your group.</p>
           </div>
 
           {error && (
@@ -464,21 +467,6 @@ export default function DailyEntryForm({
             >
               {isSubmitting ? 'Saving...' : existingEntry ? 'Update Entry' : 'Save Entry'}
             </Button>
-            {challenge.lock_entries_after_day && !isLocked && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={async () => {
-                  // Save and lock
-                  await handleSubmit(new Event('submit') as any);
-                  // The lock will be handled by the server action
-                }}
-                disabled={isSubmitting}
-              >
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Save & Lock
-              </Button>
-            )}
             {existingEntry && !isLocked && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -514,7 +502,7 @@ export default function DailyEntryForm({
 
           {challenge.lock_entries_after_day && (
             <p className="text-xs text-muted-foreground text-center">
-              Note: Entries will be automatically locked after submission if configured
+              You can change this until midnight. After that the day is final.
             </p>
           )}
         </form>

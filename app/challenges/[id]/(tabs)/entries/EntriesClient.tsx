@@ -161,6 +161,7 @@ export default function EntriesClient({
               </CardHeader>
               <CardContent>
                 <DailyEntryForm
+                  key={selectedDate}
                   challenge={challenge}
                   participationId={participantId}
                   existingEntry={selectedEntry || null}

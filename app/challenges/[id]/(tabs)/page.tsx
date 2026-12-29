@@ -7,6 +7,7 @@ import { format, subDays } from 'date-fns';
 import { parseLocalDate } from '@/lib/utils/dates';
 import Link from 'next/link';
 import { TodayEntryCard } from '@/components/challenges/TodayEntryCard';
+import { EndedNotice } from '@/components/challenges/EndedNotice';
 import CopyInviteCodeButton from '@/components/challenges/CopyInviteCodeButton';
 import InviteLinkCard from '@/components/challenges/InviteLinkCard';
 import { AddOnetimeTaskButton } from '@/components/challenges/AddOnetimeTaskButton';
@@ -316,6 +317,8 @@ export default async function ChallengeOverviewPage({
                   <UpcomingCountdown startsAt={challenge.starts_at} />
                 </CardContent>
               </Card>
+            ) : challengeState.state === 'grace_period' || challengeState.state === 'archived' ? (
+              <EndedNotice challenge={challenge} challengeState={challengeState} />
             ) : (
               <TodayEntryCard
                 challengeId={challenge.id}

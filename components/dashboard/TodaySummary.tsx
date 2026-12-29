@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { calculateDisplayStreak } from '@/lib/utils/dates';
+import { getDisplayStreak, parseLocalDate } from '@/lib/utils/dates';
+import { useToday } from '@/lib/hooks/useToday';
 
 interface TodaySummaryProps {
   activeChallenges: {
@@ -14,9 +14,8 @@ interface TodaySummaryProps {
 }
 
 export function TodaySummary({ activeChallenges, recentEntriesMap }: TodaySummaryProps) {
-  // Compute today's date string on the CLIENT for correct user timezone
-  const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
-  const todayFormatted = format(new Date(), 'EEEE, MMMM d, yyyy');
+  const todayDate = useToday();
+  const todayFormatted = format(parseLocalDate(todayDate), 'EEEE, MMMM d, yyyy');
 
   // Count completed entries for today (in user's timezone)
   const completedTodayCount = activeChallenges.filter((challenge) => {
@@ -26,14 +25,15 @@ export function TodaySummary({ activeChallenges, recentEntriesMap }: TodaySummar
     );
   }).length;
 
-  // Calculate total streaks from entries (not stored values which may be stale)
-  const totalStreaks = useMemo(() => {
-    return activeChallenges.reduce((sum, challenge) => {
-      const entries = recentEntriesMap[challenge.participation_id] || [];
-      const streak = calculateDisplayStreak(entries, todayDate);
-      return sum + streak;
-    }, 0);
-  }, [activeChallenges, recentEntriesMap, todayDate]);
+  // Adding up the lengths of separate streaks says nothing; count the live ones.
+  const liveStreaks = activeChallenges.filter(
+    (challenge) =>
+      getDisplayStreak(
+        challenge.current_streak,
+        recentEntriesMap[challenge.participation_id] || [],
+        todayDate
+      ) > 0
+  ).length;
 
   return (
     <>
@@ -60,8 +60,8 @@ export function TodaySummary({ activeChallenges, recentEntriesMap }: TodaySummar
           </Card>
           <Card>
             <CardHeader className="pb-3">
-              <CardDescription>Current Streaks</CardDescription>
-              <CardTitle className="text-2xl">{totalStreaks}</CardTitle>
+              <CardDescription>Streaks going</CardDescription>
+              <CardTitle className="text-2xl">{liveStreaks}</CardTitle>
             </CardHeader>
           </Card>
         </div>

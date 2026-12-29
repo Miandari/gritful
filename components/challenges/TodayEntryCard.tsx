@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -28,6 +28,8 @@ import { PeriodicTaskInput } from '@/components/daily-entry/PeriodicTaskInput';
 import { DurationInput } from '@/components/daily-entry/DurationInput';
 import { AchievementQueue } from '@/components/achievements/AchievementPopup';
 import type { EarnedAchievement } from '@/lib/achievements/types';
+import { useToday, useEntryDate } from '@/lib/hooks/useToday';
+import { useEntryDraft } from '@/lib/hooks/useEntryDraft';
 import toast from 'react-hot-toast';
 
 interface Metric {
@@ -78,28 +80,25 @@ export function TodayEntryCard({
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [formData, setFormData] = useState<Record<string, any>>({});
   const [newAchievements, setNewAchievements] = useState<EarnedAchievement[]>([]);
   const [social, setSocial] = useState<SaveEntrySocial | null>(null);
 
-  // Compute today's date on CLIENT for correct timezone
-  const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  // Today in the visitor's timezone. Unsaved changes keep the day they were typed for.
+  const today = useToday();
+  const [isDirty, setIsDirty] = useState(false);
+  const todayDate = useEntryDate(today, isDirty);
 
   // Find today's entry from recent entries
   const todayEntry = useMemo(
     () => recentEntries.find((e) => e.entry_date === todayDate) || null,
     [recentEntries, todayDate]
   );
+  const draft = useEntryDraft(todayEntry);
+  const formData = draft.values;
+  if (draft.isDirty !== isDirty) setIsDirty(draft.isDirty);
 
   const isCompleted = todayEntry?.is_completed;
   const isLocked = todayEntry?.is_locked;
-
-  // Initialize form data from existing entry
-  useEffect(() => {
-    if (todayEntry?.metric_data) {
-      setFormData(todayEntry.metric_data);
-    }
-  }, [todayEntry]);
 
   // Filter and group tasks
   const { dailyTasks, weeklyTasks, monthlyTasks, onetimeTasks } = useMemo(() => {
@@ -203,10 +202,7 @@ export function TodayEntryCard({
 
   // Update form value
   const updateMetricValue = (metricId: string, value: any) => {
-    setFormData((prev) => ({
-      ...prev,
-      [metricId]: value,
-    }));
+    draft.setValue(metricId, value);
   };
 
   // Handle daily tasks submit
@@ -226,6 +222,7 @@ export function TodayEntryCard({
       if (!result.success) {
         throw new Error(result.error || 'Failed to save entry');
       }
+      draft.markSaved(formData);
 
       if (result.newAchievements && result.newAchievements.length > 0) {
         setNewAchievements(result.newAchievements);
@@ -498,6 +495,18 @@ export function TodayEntryCard({
               </div>
             )}
 
+            {todayDate !== today && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                It is past midnight. This saves to {format(parseLocalDate(todayDate), 'EEEE, MMMM d')}.
+              </p>
+            )}
+
+            {lockEntriesAfterDay && !isLocked && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                You can change this until midnight. After that the day is final.
+              </p>
+            )}
+
             <div className="mt-4 flex gap-2">
               <Button
                 type="submit"
@@ -507,17 +516,6 @@ export function TodayEntryCard({
               >
                 {isSubmitting ? 'Saving...' : isCompleted ? 'Update' : 'Save Entry'}
               </Button>
-              {lockEntriesAfterDay && !isLocked && isCompleted && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSubmitting}
-                >
-                  <CheckCircle2 className="mr-1 h-3 w-3" />
-                  Lock
-                </Button>
-              )}
             </div>
           </form>
         )}

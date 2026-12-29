@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { CheckCircle2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { useToday } from '@/lib/hooks/useToday';
 
 interface TodayProgressCardProps {
   activeChallenges: any[];
@@ -16,8 +16,7 @@ interface TodayProgressCardProps {
 export function TodayProgressCard({ activeChallenges, recentEntries }: TodayProgressCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Compute today's date on CLIENT for correct user timezone
-  const todayDate = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const todayDate = useToday();
 
   // Filter to today's entries only
   const todayEntries = useMemo(

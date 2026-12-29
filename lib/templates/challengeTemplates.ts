@@ -6,7 +6,8 @@ export interface ChallengeTemplate {
   description: string;
   category: 'fitness' | 'productivity' | 'learning' | 'wellness';
   icon: string;
-  metrics: Omit<MetricFormData, 'id' | 'order'>[];
+  /** Every template task is daily; loadFromTemplate sets that when it copies them. */
+  metrics: Omit<MetricFormData, 'id' | 'order' | 'frequency'>[];
   settings: {
     enable_streak_bonus: boolean;
     streak_bonus_points: number;

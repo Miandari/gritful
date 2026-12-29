@@ -35,7 +35,7 @@ export async function recalculateAllPoints(challengeId: string, timezone?: strin
     const { data: challenge } = await supabase
       .from('challenges')
       .select(
-        'creator_id, metrics, lock_entries_after_day, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points'
+        'creator_id, metrics, lock_entries_after_day, enable_streak_bonus, streak_bonus_points, enable_perfect_day_bonus, perfect_day_bonus_points, creator_settings'
       )
       .eq('id', challengeId)
       .single() as any;

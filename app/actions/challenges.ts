@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { ChallengeFormData } from '@/lib/validations/challenge';
 import { addDays } from 'date-fns';
 import { announceJoin } from '@/lib/notifications/joinAnnouncement';
+import { DEFAULT_STREAK_BONUS_PERCENT } from '@/lib/utils/scoring';
 
 // Generate a unique invite code
 function generateInviteCode(length = 8): string {
@@ -70,7 +71,7 @@ export async function createChallenge(data: ChallengeFormData) {
         perfect_day_bonus_points: data.perfect_day_bonus_points ?? 10,
         grace_period_days: data.grace_period_days ?? 7,
         metrics: data.metrics,
-        creator_settings: {},
+        creator_settings: { streak_bonus_percent: DEFAULT_STREAK_BONUS_PERCENT },
       } as any)
       .select()
       .single() as any;

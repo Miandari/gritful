@@ -245,7 +245,7 @@ export default function SendUpdateModal({
             Email Participants
           </DialogTitle>
           <DialogDescription>
-            Send an update to all participants in <strong>{challengeName}</strong>
+            To people in <strong>{challengeName}</strong>
           </DialogDescription>
         </DialogHeader>
 
@@ -402,8 +402,8 @@ export default function SendUpdateModal({
           {/* Note about unsubscribe */}
           <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 p-3 text-sm text-blue-900 dark:text-blue-100">
             <p>
-              <strong>Note:</strong> All emails include an unsubscribe link. Recipients can opt out
-              of challenge updates at any time.
+              Pick some people and only they will see this. Pick everyone and it is also posted to
+              the group. Every email has an unsubscribe link.
             </p>
           </div>
         </div>
