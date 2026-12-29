@@ -20,6 +20,7 @@ import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { BottomNav } from './BottomNav';
+import { Logo } from '@/components/shared/Logo';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 // Defer non-critical work until after first paint. Only called from an
@@ -233,8 +234,8 @@ export function Navigation() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
-            <Link href="/dashboard" className="text-xl font-bold text-primary">
-              Gritful
+            <Link href="/dashboard" aria-label="Gritful, home">
+              <Logo />
             </Link>
             <div className="hidden space-x-4 md:flex">
               {navItems.map((item) => (

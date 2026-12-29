@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'gritful-static-v2';
+const CACHE_VERSION = 'gritful-static-v3';
 const OFFLINE_URL = '/offline.html';
 
 // Pre-cache offline page on install
@@ -135,7 +135,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(title, {
       body,
       icon: '/icons/icon-192x192.png',
-      badge: '/icons/icon-192x192.png',
+      badge: '/icons/badge-96x96.png',
       data: { url: url || '/dashboard' },
     })
   );
