@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { calculateMetricPoints } from '@/lib/utils/scoring';
 import type { OnetimeTaskCompletion } from '@/lib/validations/challenge';
@@ -11,6 +11,8 @@ interface SaveOnetimeTaskData {
   participantId: string;
   taskId: string;
   value: any;
+  /** Change the value if the task is already done, instead of refusing. */
+  replace?: boolean;
   timezone?: string; // Optional timezone for correct date handling
 }
 
@@ -103,23 +105,31 @@ export async function saveOnetimeTaskCompletion(data: SaveOnetimeTaskData) {
       .eq('task_id', data.taskId)
       .single();
 
-    if (existingCompletion) {
+    if (existingCompletion && !data.replace) {
       return { success: false, error: 'Task already completed' };
     }
 
     // Calculate points for this task
     const pointsEarned = calculateMetricPoints(task, data.value);
 
-    // Insert the completion
-    const { error: insertError } = await supabase
-      .from('onetime_task_completions')
-      .insert({
-        participant_id: data.participantId,
-        task_id: data.taskId,
-        value: data.value,
-        points_earned: pointsEarned,
-        completed_at: new Date().toISOString(),
-      });
+    // Write the completion. Changing one goes through the service role because
+    // the row was just verified to be this person's own.
+    const { error: insertError } = existingCompletion
+      ? await createServiceRoleClient()
+          .from('onetime_task_completions')
+          // @ts-ignore -- generated types are stale for this table (see ignoreBuildErrors)
+          .update({ value: data.value, points_earned: pointsEarned, updated_at: new Date().toISOString() } as any)
+          .eq('id', (existingCompletion as { id: string }).id)
+          .eq('participant_id', participation.id)
+      : await supabase
+          .from('onetime_task_completions')
+          .insert({
+            participant_id: data.participantId,
+            task_id: data.taskId,
+            value: data.value,
+            points_earned: pointsEarned,
+            completed_at: new Date().toISOString(),
+          });
 
     if (insertError) {
       console.error('Insert error:', insertError);
@@ -135,6 +145,7 @@ export async function saveOnetimeTaskCompletion(data: SaveOnetimeTaskData) {
       return {
         success: false,
         error: 'The task was saved, but your points could not be updated. Please refresh and try again.',
+        canRetry: true,
       };
     }
 
@@ -149,9 +160,9 @@ export async function saveOnetimeTaskCompletion(data: SaveOnetimeTaskData) {
   } catch (error) {
     console.error('Error saving one-time task completion:', error);
     if (error instanceof Error) {
-      return { success: false, error: error.message };
+      return { success: false, error: error.message, canRetry: true };
     }
-    return { success: false, error: 'Failed to save task completion' };
+    return { success: false, error: 'Failed to save task completion', canRetry: true };
   }
 }
 
@@ -197,8 +208,9 @@ export async function getOnetimeCompletions(
  */
 export async function deleteOnetimeTaskCompletion(
   participantId: string,
-  taskId: string
-): Promise<{ success: boolean; error?: string }> {
+  taskId: string,
+  timezone?: string
+): Promise<{ success: boolean; error?: string; canRetry?: boolean }> {
   const supabase = await createClient();
 
   const {
@@ -234,11 +246,16 @@ export async function deleteOnetimeTaskCompletion(
     }
 
     // Update participant's totals (single source of truth)
-    const { error: statsError } = await refreshParticipantStats(supabase, participantId);
+    const { error: statsError } = await refreshParticipantStats(
+      supabase,
+      participantId,
+      timezone ? getTodayDateStringWithTimezone(timezone) : undefined
+    );
     if (statsError) {
       return {
         success: false,
         error: 'The completion was removed, but your points could not be updated. Please refresh and try again.',
+        canRetry: true,
       };
     }
 
@@ -253,9 +270,9 @@ export async function deleteOnetimeTaskCompletion(
   } catch (error) {
     console.error('Error deleting one-time task completion:', error);
     if (error instanceof Error) {
-      return { success: false, error: error.message };
+      return { success: false, error: error.message, canRetry: true };
     }
-    return { success: false, error: 'Failed to delete completion' };
+    return { success: false, error: 'Failed to delete completion', canRetry: true };
   }
 }
 

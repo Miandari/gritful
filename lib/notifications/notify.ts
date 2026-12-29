@@ -66,3 +66,23 @@ export async function notifyUser(params: NotifyParams): Promise<void> {
     console.error('[notifyUser] failed:', error);
   }
 }
+
+/**
+ * Whether this person already got such a notification, judged by `data`.
+ * For events that can happen twice in a minute, such as passing someone,
+ * undoing the last tap and passing them again.
+ */
+export async function wasNotified(
+  userId: string,
+  type: NotifyParams['type'],
+  data: Record<string, unknown>
+): Promise<boolean> {
+  const { data: rows } = await createServiceRoleClient()
+    .from('notifications')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('type', type)
+    .contains('data', data)
+    .limit(1);
+  return Boolean(rows?.length);
+}

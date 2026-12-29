@@ -1,5 +1,7 @@
 // Scoring system utilities
 
+import { getLocalDateFromISO, getLocalDateFromISOWithTimezone } from './dates';
+
 export type ScoringMode = 'binary' | 'scaled' | 'tiered';
 
 export interface ScoreTier {
@@ -197,6 +199,28 @@ export function isDailyMetric(metric: { frequency?: string }): boolean {
 
 export function getDailyMetrics<T extends { frequency?: string }>(metrics: T[]): T[] {
   return metrics.filter(isDailyMetric);
+}
+
+/**
+ * Whether a task exists on a given day (YYYY-MM-DD). Tasks added partway
+ * through a challenge must not make the days before them look unfinished.
+ *
+ * `starts_at` is the moment a task was added, so it depends on the timezone.
+ * `ends_at` is a calendar day that happens to be stored as midnight UTC, so
+ * only its date part counts.
+ */
+export function isMetricActiveOn(
+  metric: { starts_at?: string | null; ends_at?: string | null },
+  date: string,
+  timezone?: string
+): boolean {
+  if (metric.starts_at) {
+    const start = timezone
+      ? getLocalDateFromISOWithTimezone(metric.starts_at, timezone)
+      : getLocalDateFromISO(metric.starts_at);
+    if (date < start) return false;
+  }
+  return !metric.ends_at || date <= metric.ends_at.split('T')[0];
 }
 
 /**

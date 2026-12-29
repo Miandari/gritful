@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CheckCircle2, AlertCircle, ChevronRight } from 'lucide-react';
 import { saveDailyEntry, type SaveEntrySocial } from '@/app/actions/entries';
 import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
+import { isMetricActiveOn } from '@/lib/utils/scoring';
 import { getCurrentWeek, getCurrentMonth, formatPeriodKey } from '@/lib/utils/periods';
 import { OnetimeTaskInput } from '@/components/daily-entry/OnetimeTaskInput';
 import { PeriodicTaskInput } from '@/components/daily-entry/PeriodicTaskInput';
@@ -100,28 +101,7 @@ export function TodayEntryCard({
     const monthly: Metric[] = [];
     const onetime: Metric[] = [];
 
-    const today = parseLocalDate(todayDate);
-
-    const getDateString = (dateStr: string): string => {
-      return dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
-    };
-
-    const isTaskActiveOnDate = (metric: Metric): boolean => {
-      if (!metric.starts_at && !metric.ends_at) return true;
-
-      if (metric.starts_at) {
-        const startDate = parseLocalDate(getDateString(metric.starts_at));
-        if (today < startDate) return false;
-      }
-
-      if (metric.ends_at) {
-        const endDate = parseLocalDate(getDateString(metric.ends_at));
-        endDate.setHours(23, 59, 59, 999);
-        if (today > endDate) return false;
-      }
-
-      return true;
-    };
+    const isTaskActiveOnDate = (metric: Metric) => isMetricActiveOn(metric, todayDate);
 
     metrics.forEach((metric) => {
       switch (metric.frequency) {

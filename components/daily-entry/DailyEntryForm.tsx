@@ -20,7 +20,8 @@ import { DurationInput } from './DurationInput';
 import { useEntryDraft } from '@/lib/hooks/useEntryDraft';
 import { AchievementQueue } from '@/components/achievements/AchievementPopup';
 import type { EarnedAchievement } from '@/lib/achievements/types';
-import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
+import { getUserTimezone } from '@/lib/utils/dates';
+import { isMetricActiveOn } from '@/lib/utils/scoring';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -118,42 +119,7 @@ export default function DailyEntryForm({
     const monthly: Metric[] = [];
     const onetime: Metric[] = [];
 
-    // Parse the effective date for comparison using parseLocalDate for correct timezone handling
-    const entryDate = parseLocalDate(effectiveDate);
-
-    // Helper to extract date string from ISO timestamp or date string
-    const getDateString = (dateStr: string): string => {
-      // If it contains 'T', it's a full ISO timestamp - extract just the date part
-      return dateStr.includes('T') ? dateStr.split('T')[0] : dateStr;
-    };
-
-    // Helper to check if a task is active on the entry date
-    const isTaskActiveOnDate = (metric: Metric): boolean => {
-      // If no date constraints, task is always active (backward compatibility)
-      if (!metric.starts_at && !metric.ends_at) {
-        return true;
-      }
-
-      // Check starts_at - task must have started by entry date
-      if (metric.starts_at) {
-        const startDate = parseLocalDate(getDateString(metric.starts_at));
-        if (entryDate < startDate) {
-          return false;
-        }
-      }
-
-      // Check ends_at - task must not have ended before entry date
-      if (metric.ends_at) {
-        const endDate = parseLocalDate(getDateString(metric.ends_at));
-        // Set to end of day for comparison
-        endDate.setHours(23, 59, 59, 999);
-        if (entryDate > endDate) {
-          return false;
-        }
-      }
-
-      return true;
-    };
+    const isTaskActiveOnDate = (metric: Metric) => isMetricActiveOn(metric, effectiveDate);
 
     challenge.metrics.forEach((metric) => {
       // Filter by frequency and date range

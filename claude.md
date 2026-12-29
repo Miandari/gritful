@@ -277,11 +277,14 @@ The look follows miandari.dev with a light touch. The earlier neon plan is dropp
 - **Numbers** sit on one line without boxes (`components/shared/Stats.tsx`).
 - **Logo**: `lib/brand/logo.ts` holds the drawing; `npx tsx scripts/generate-icons.ts` makes every icon and splash screen from it.
 - Links are underlined words. Icons only where everyone knows them.
+- **Today** (`components/today/`): big circle is something to do, small dot is a day. One tap marks, a second tap takes it back, and rows never move while someone is tapping. Every change saves on its own through `lib/hooks/useDayLog.tsx`, which sends only what changed (`changes` in `saveDailyEntry`), keeps it on screen when saving fails, and tries again.
+- Saves happen on every tap, so anything a save sets off (notifications, feed posts) must be safe to repeat. Use `wasNotified()`.
+- A task counts only on days it existed: always filter with `isMetricActiveOn()`.
 
 Order of work:
 - [x] Repairs, streak bonus, logo
 - [x] Fonts, colors, shared pieces, cleanup
-- [ ] Today screen
+- [x] Today screen
 - [ ] Challenge page (Group and My days) and Inbox
 - [ ] Invite and create flow
 

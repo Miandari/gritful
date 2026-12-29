@@ -3,7 +3,7 @@
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { format } from 'date-fns';
-import { scoreDailyEntry, getDailyMetrics } from '@/lib/utils/scoring';
+import { scoreDailyEntry, getDailyMetrics, isMetricActiveOn } from '@/lib/utils/scoring';
 import { streakBefore, shiftDate } from '@/lib/utils/streaks';
 import {
   getLocalDateFromISO,
@@ -13,7 +13,7 @@ import {
 import { getChallengeState } from '@/lib/utils/challengeState';
 import { refreshParticipantStats } from '@/lib/utils/participantStats';
 import { checkAndAwardAchievements } from '@/lib/achievements/checkAchievements';
-import { notifyUser } from '@/lib/notifications/notify';
+import { notifyUser, wasNotified } from '@/lib/notifications/notify';
 import type { EarnedAchievement } from '@/lib/achievements/types';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -32,7 +32,13 @@ export interface SaveEntrySocial {
 
 interface SaveEntryData {
   participantId: string;
-  metricData: Record<string, any>;
+  /** The whole day. Anything left out is cleared. */
+  metricData?: Record<string, any>;
+  /**
+   * Or only what changed: a value per task, null to clear it. The rest of the
+   * day stays as stored, so two quick taps or two devices can't undo each other.
+   */
+  changes?: Record<string, any>;
   /**
    * @deprecated Completion is derived on the server from the metric data.
    * The value sent by the client is ignored.
@@ -154,17 +160,33 @@ export async function saveDailyEntry(data: SaveEntryData) {
     }
 
     // ---- Scoring -----------------------------------------------------------
-    const dailyMetrics = getDailyMetrics((challenge.metrics || []) as any[]);
+    const dailyMetrics = getDailyMetrics((challenge.metrics || []) as any[]).filter((m) =>
+      isMetricActiveOn(m, targetDate, tz)
+    );
     const dailyMetricIds = new Set(dailyMetrics.map((m) => m.id));
 
     // Keep only values for this challenge's daily metrics; the client cannot
     // persist arbitrary keys or other task types through this path.
     const metricData: Record<string, any> = {};
-    for (const [key, value] of Object.entries(data.metricData || {})) {
-      if (dailyMetricIds.has(key)) {
+    let stored: { metric_data: Record<string, any> | null; is_completed: boolean } | null = null;
+    if (data.changes) {
+      const { data: row, error: readError } = await supabase
+        .from('daily_entries')
+        .select('metric_data, is_completed')
+        .eq('participant_id', participation.id)
+        .eq('entry_date', targetDate)
+        .maybeSingle();
+      // Without the stored day a merge would erase it, so stop here instead.
+      if (readError) throw readError;
+      stored = row as typeof stored;
+    }
+    for (const [key, value] of Object.entries({ ...stored?.metric_data, ...(data.changes || data.metricData) })) {
+      if (dailyMetricIds.has(key) && value !== null && value !== undefined) {
         metricData[key] = value;
       }
     }
+    // A private note on its own says nothing about when the day was done.
+    const noteOnly = Boolean(stored && data.changes && Object.keys(data.changes).length === 0);
 
     // Leave a stored note alone unless this save carries one. The challenge page
     // has no note field, and saving from there must not erase what was written.
@@ -197,9 +219,9 @@ export async function saveDailyEntry(data: SaveEntryData) {
         is_completed: score.isCompleted,
         ...(notes === undefined ? {} : { notes }),
         is_locked: false,
-        points_earned: score.basePoints,
-        bonus_points: score.bonusPoints,
-        submitted_at: nowIso,
+        ...(noteOnly
+          ? {}
+          : { points_earned: score.basePoints, bonus_points: score.bonusPoints, submitted_at: nowIso }),
         updated_at: nowIso,
       } as any,
       { onConflict: 'participant_id,entry_date' }
@@ -208,6 +230,22 @@ export async function saveDailyEntry(data: SaveEntryData) {
     if (upsertError) {
       console.error('Entry upsert error:', upsertError);
       throw upsertError;
+    }
+
+    const savedEntry = {
+      date: targetDate,
+      metricData,
+      notes,
+      isCompleted: score.isCompleted,
+      pointsEarned: score.basePoints,
+      bonusPoints: score.bonusPoints,
+      updatedAt: nowIso,
+    };
+
+    if (noteOnly) {
+      revalidatePath('/dashboard/today');
+      revalidatePath(`/challenges/${participation.challenge_id}/entries`);
+      return { success: true, entry: savedEntry, stats: null, social: null, newAchievements: [] };
     }
 
     // Lazily finalize past days for lock challenges (there is no cron for it).
@@ -229,6 +267,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
       return {
         success: false,
         error: 'Your entry was saved, but your points and streak could not be updated. Please save again.',
+        canRetry: true,
       };
     }
 
@@ -316,13 +355,16 @@ export async function saveDailyEntry(data: SaveEntryData) {
             (p.total_points || 0) < myNewTotal
         );
         for (const p of overtaken.slice(0, 10)) {
+          // Marking a task, undoing it and marking it again passes them twice.
+          const data = { challenge_id: participation.challenge_id, by: user.id, date: today };
+          if (await wasNotified(p.user_id, 'leaderboard_overtake', data)) continue;
           await notifyUser({
             userId: p.user_id,
             type: 'leaderboard_overtake',
             category: 'leaderboard',
             title: 'You have been passed',
             message: `${myName} just passed you in "${challenge.name}"`,
-            data: { challenge_id: participation.challenge_id },
+            data,
             push: {
               category: 'leaderboard',
               url: `/challenges/${participation.challenge_id}/progress`,
@@ -334,10 +376,12 @@ export async function saveDailyEntry(data: SaveEntryData) {
       // Streak milestones for the saver
       const prevStreak = participation.current_streak || 0;
       const newStreak = stats?.current_streak ?? 0;
+      const milestone = { challenge_id: participation.challenge_id, streak: newStreak, date: today };
       if (
         score.isCompleted &&
         newStreak > prevStreak &&
-        STREAK_MILESTONES.includes(newStreak)
+        STREAK_MILESTONES.includes(newStreak) &&
+        !(await wasNotified(user.id, 'streak_milestone', milestone))
       ) {
         await notifyUser({
           userId: user.id,
@@ -345,7 +389,7 @@ export async function saveDailyEntry(data: SaveEntryData) {
           category: 'personal',
           title: `${newStreak}-day streak`,
           message: `You reached a ${newStreak}-day streak in "${challenge.name}"`,
-          data: { challenge_id: participation.challenge_id, streak: newStreak },
+          data: milestone,
           push: {
             category: 'milestones',
             url: `/challenges/${participation.challenge_id}`,
@@ -366,21 +410,16 @@ export async function saveDailyEntry(data: SaveEntryData) {
     return {
       success: true,
       newAchievements,
-      entry: {
-        date: targetDate,
-        isCompleted: score.isCompleted,
-        pointsEarned: score.basePoints,
-        bonusPoints: score.bonusPoints,
-      },
+      entry: savedEntry,
       stats,
       social,
     };
   } catch (error) {
     console.error('Error saving daily entry:', error);
     if (error instanceof Error) {
-      return { success: false, error: error.message };
+      return { success: false, error: error.message, canRetry: true };
     }
-    return { success: false, error: 'Failed to save entry' };
+    return { success: false, error: 'Failed to save entry', canRetry: true };
   }
 }
 

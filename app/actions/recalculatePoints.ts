@@ -2,7 +2,7 @@
 
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
-import { scoreDailyEntry, getDailyMetrics } from '@/lib/utils/scoring';
+import { scoreDailyEntry, getDailyMetrics, isMetricActiveOn } from '@/lib/utils/scoring';
 import { streakBefore } from '@/lib/utils/streaks';
 import { getLocalDateFromISO, getTodayDateStringWithTimezone } from '@/lib/utils/dates';
 import { refreshParticipantStats } from '@/lib/utils/participantStats';
@@ -102,7 +102,7 @@ export async function recalculateAllPoints(challengeId: string, timezone?: strin
 
       for (const entry of entries || []) {
         const score = scoreDailyEntry(
-          dailyMetrics,
+          dailyMetrics.filter((m) => isMetricActiveOn(m, entry.entry_date, timezone)),
           entry.metric_data as Record<string, any>,
           challenge,
           streakBefore(completedDates, entry.entry_date)

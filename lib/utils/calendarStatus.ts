@@ -1,5 +1,6 @@
 import { format, isSameDay } from 'date-fns';
 import { getPeriodForDate, isPeriodEnded } from './periods';
+import { hasMetricValue } from './scoring';
 
 /**
  * Day status for calendar display
@@ -17,6 +18,7 @@ export type DayStatus =
 export interface DailyEntry {
   entry_date: string;
   is_completed: boolean;
+  metric_data?: Record<string, any> | null;
   submitted_at?: string;
   points_earned?: number;
   bonus_points?: number;
@@ -159,7 +161,9 @@ export function getDayStatus(params: GetDayStatusParams): DayStatus {
     }
 
     // Daily entry exists but not completed = partial progress
-    if (dailyEntry && !dailyEntry.is_completed) {
+    // (a day with only a note, or with every mark taken back, is not)
+    const values = dailyEntry?.metric_data;
+    if (dailyEntry && (!values || Object.values(values).some(hasMetricValue))) {
       return 'partial';
     }
 
