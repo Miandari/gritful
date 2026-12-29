@@ -279,6 +279,9 @@ The look follows miandari.dev with a light touch. The earlier neon plan is dropp
 - Links are underlined words. Icons only where everyone knows them.
 - **Today** (`components/today/`): big circle is something to do, small dot is a day. One tap marks, a second tap takes it back, and rows never move while someone is tapping. Every change saves on its own through `lib/hooks/useDayLog.tsx`, which sends only what changed (`changes` in `saveDailyEntry`), keeps it on screen when saving fails, and tries again.
 - Saves happen on every tap, so anything a save sets off (notifications, feed posts) must be safe to repeat. Use `wasNotified()`.
+- **The installed app opens on a copy of Today kept on the phone** (`lib/today/kept.ts`, `public/sw.js`), one per day, and refreshes behind it. The copy only answers a launch, never a reload, or an outdated page would come back forever. Logging out must remove it (`forgetToday`). Raise `CACHE_VERSION` in `sw.js` when its caching changes; that also drops the kept pages.
+- Unsaved changes on Today wait in `localStorage` (`lib/today/unsaved.ts`), because iOS closes apps without warning.
+- The server runs in `cle1` (`vercel.json`), next to the database in Ohio. Move both together.
 - A task counts only on days it existed: always filter with `isMetricActiveOn()`.
 
 Order of work:

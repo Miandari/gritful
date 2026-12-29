@@ -1,5 +1,24 @@
-const CACHE_VERSION = 'gritful-static-v3';
+const CACHE_VERSION = 'gritful-static-v4';
 const OFFLINE_URL = '/offline.html';
+
+// Copies of Today, one per day, written by lib/today/kept.ts
+const PAGES = 'gritful-pages-v1';
+const LAUNCH = '/launch';
+const TODAY = '/dashboard/today';
+
+// Set when the app is launched, so that the next request for Today may be
+// answered from the phone. Everything else, such as a reload after an update,
+// must reach the server, or an old copy would come back again and again.
+let launchedAt = 0;
+
+async function keptToday() {
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+  const pages = await caches.open(PAGES);
+  return pages.match(`${TODAY}?day=${day}`);
+}
 
 // Pre-cache offline page on install
 self.addEventListener('install', (event) => {
@@ -23,6 +42,10 @@ self.addEventListener('activate', (event) => {
           )
           .map((name) => caches.delete(name))
       );
+      // A kept page needs the code it was made with, which was just deleted
+      if (cacheNames.some((name) => name.startsWith('gritful-static-') && name !== CACHE_VERSION)) {
+        await caches.delete(PAGES);
+      }
 
       // Enable Navigation Preload — lets the network request for a page
       // start in parallel with the SW boot. Supported in Safari 16.4+;
@@ -92,6 +115,22 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
+        // The installed app opens on /launch. With today's page on the phone,
+        // go straight there and show it; the page then refreshes itself.
+        if (url.pathname === LAUNCH && (await keptToday())) {
+          launchedAt = Date.now();
+          return Response.redirect(TODAY, 302);
+        }
+        if (url.pathname === TODAY && Date.now() - launchedAt < 5000) {
+          launchedAt = 0;
+          const kept = await keptToday();
+          if (kept) {
+            // Already on its way, and it wakes the server for the refresh
+            event.waitUntil(event.preloadResponse.catch(() => {}));
+            return kept;
+          }
+        }
+
         try {
           // Use preload response if available. Catch locally so a failed
           // preload falls through to a standard fetch instead of jumping
@@ -103,6 +142,10 @@ self.addEventListener('fetch', (event) => {
         } catch {
           // Only real network failures land here — the correct condition
           // for the offline fallback.
+          if (url.pathname === TODAY) {
+            const kept = await keptToday();
+            if (kept) return kept;
+          }
           const acceptHeader = request.headers.get('accept') || '';
           if (acceptHeader.includes('text/html')) {
             const cached = await caches.match(OFFLINE_URL);

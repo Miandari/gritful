@@ -7,6 +7,7 @@ import { EndedNotice } from '@/components/challenges/EndedNotice';
 import { DayDot } from '@/components/shared/DayDot';
 import { TaskRow } from '@/components/today/TaskRow';
 import { dayKey, taskKey, useDayLog, type LongTask } from '@/lib/hooks/useDayLog';
+import { useKeptToday } from '@/lib/hooks/useKeptToday';
 import { useEntryDate, useToday } from '@/lib/hooks/useToday';
 import { levelOf, repeatable, type Level, type Task } from '@/lib/today/tasks';
 import type { ChallengeStateResult } from '@/lib/utils/challengeState';
@@ -57,6 +58,8 @@ interface TodayLineProps {
   upcoming: { id: string; name: string; startDay: string }[];
   today: string;
   timezone?: string;
+  /** The page came from the phone and may be a little behind. */
+  isKept: boolean;
 }
 
 const PAST_DAYS = 7;
@@ -66,7 +69,8 @@ const weekday = (date: string) => format(parseLocalDate(date), 'EEEE');
 const daysBetween = (from: string, to: string) =>
   Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86400000);
 
-export function TodayLine({ challenges, upcoming, today: initialToday, timezone }: TodayLineProps) {
+export function TodayLine({ challenges, upcoming, today: initialToday, timezone, isKept }: TodayLineProps) {
+  useKeptToday(isKept, challenges);
   const now = useToday(initialToday);
   const [isTyping, setIsTyping] = useState(false);
   // Someone writing at midnight finishes the day they are writing about.

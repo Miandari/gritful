@@ -6,6 +6,8 @@ import toast from 'react-hot-toast';
 import { saveDailyEntry } from '@/app/actions/entries';
 import { savePeriodicTaskCompletion, deletePeriodicTaskCompletion } from '@/app/actions/periodicTasks';
 import { saveOnetimeTaskCompletion, deleteOnetimeTaskCompletion } from '@/app/actions/onetimeTasks';
+import { forgetToday } from '@/lib/today/kept';
+import { readUnsaved, writeUnsaved } from '@/lib/today/unsaved';
 import { getUserTimezone } from '@/lib/utils/dates';
 
 type Values = Record<string, any>;
@@ -35,7 +37,6 @@ export const taskKey = (participationId: string, taskId: string, period: string)
 const TAP_DELAY = 500;
 const TYPING_DELAY = 1200;
 const RETRY_DELAY = 15000;
-const KEPT = 'gritful-unsaved';
 const UNSAVED = 'unsaved'; // id of the one message that stays until everything is saved
 
 // Someone can leave right after a tap. The save still finishes, but the browser's
@@ -78,9 +79,11 @@ export function useDayLog(stored: { days: Record<string, Day>; tasks: Record<str
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isBusy = useRef(false);
   const isHere = useRef(true);
+  const isReloading = useRef(false);
 
   const update = useCallback((next: Record<string, Edit>) => {
     pending.current = next;
+    writeUnsaved(next);
     setEdits(next);
   }, []);
 
@@ -162,8 +165,10 @@ export function useDayLog(stored: { days: Record<string, Day>; tasks: Record<str
       toast.dismiss(UNSAVED);
     } catch (error) {
       if (isOldVersion(error)) {
-        // The app was updated while this page was open. Load the new one and carry on.
-        sessionStorage.setItem(KEPT, JSON.stringify(pending.current));
+        // The app was updated while this page was open. Load the new one, which
+        // finds the unsaved changes and sends them.
+        isReloading.current = true;
+        await forgetToday();
         window.location.reload();
         return;
       }
@@ -176,7 +181,7 @@ export function useDayLog(stored: { days: Record<string, Day>; tasks: Record<str
             className="underline underline-offset-4"
             onClick={() => {
               if (!isSignedOut) return retry.current();
-              sessionStorage.setItem(KEPT, JSON.stringify(pending.current));
+              isReloading.current = true;
               window.location.assign('/login?redirect=/dashboard/today');
             }}
           >
@@ -215,10 +220,9 @@ export function useDayLog(stored: { days: Record<string, Day>; tasks: Record<str
       router.refresh();
     });
 
-    const kept = sessionStorage.getItem(KEPT);
-    if (kept) {
-      sessionStorage.removeItem(KEPT);
-      update({ ...JSON.parse(kept), ...pending.current });
+    const left = readUnsaved<Edit>();
+    if (Object.keys(left).length) {
+      update({ ...left, ...pending.current });
       flush();
     }
 
@@ -230,7 +234,7 @@ export function useDayLog(stored: { days: Record<string, Day>; tasks: Record<str
       if (hasUnsaved()) flush();
     };
     const onLeave = (event: BeforeUnloadEvent) => {
-      if (hasUnsaved() && !sessionStorage.getItem(KEPT)) event.preventDefault();
+      if (hasUnsaved() && !isReloading.current) event.preventDefault();
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('online', onOnline);

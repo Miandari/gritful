@@ -15,6 +15,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { forgetUnsaved } from '@/lib/today/unsaved';
+import { forgetToday } from '@/lib/today/kept';
 import toast from 'react-hot-toast';
 import { Bell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -214,6 +216,8 @@ export function Navigation() {
       const { cleanupPushOnLogout } = await import('@/components/shared/PushNotificationManager');
       await cleanupPushOnLogout();
     } catch {}
+    forgetUnsaved();
+    await forgetToday();
     await supabase.auth.signOut();
     toast.success('Logged out successfully');
     router.push('/');

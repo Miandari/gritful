@@ -7,13 +7,9 @@ export function LaunchRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    // Start loading the dashboard in the background while the user
-    // sees the branded launch screen.
-    router.prefetch('/dashboard');
-
-    // Redirect to dashboard. Using replace() so the launch page
-    // doesn't stay in the back-navigation history.
-    router.replace('/dashboard');
+    // replace() keeps this page out of the back-navigation history. It only
+    // shows until the phone has a copy of Today to open on (see lib/today/kept.ts).
+    router.replace('/dashboard/today');
   }, [router]);
 
   return null;

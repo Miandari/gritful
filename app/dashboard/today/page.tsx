@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { EarlyTaps } from '@/components/today/EarlyTaps';
 import { TodayLine, type TodayChallenge } from '@/components/today/TodayLine';
 import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/server';
+import { KEEP_FOR } from '@/lib/today/kept';
 import type { Task } from '@/lib/today/tasks';
 import { getChallengeState } from '@/lib/utils/challengeState';
 import {
@@ -42,9 +44,17 @@ export default async function TodayPage() {
     preferences?.reminder_timezone && preferences.reminder_timezone !== 'UTC' ? preferences.reminder_timezone : undefined;
   const dayOf = (iso: string) => (timezone ? getLocalDateFromISOWithTimezone(iso, timezone) : getLocalDateFromISO(iso));
 
+  const now = timezone ? getTodayDateStringWithTimezone(timezone) : getTodayDateString();
+  // The phone asks for a copy to open on, for today or for tomorrow morning.
+  const keepFor = (await headers()).get(KEEP_FOR);
+  const daysAhead = keepFor && /^\d{4}-\d{2}-\d{2}$/.test(keepFor) ? Math.round((Date.parse(keepFor) - Date.parse(now)) / 86400000) : NaN;
+  const keptFor = Math.abs(daysAhead) <= 2 ? keepFor : null;
+  const reference = new Date();
+  if (keptFor) reference.setDate(reference.getDate() + daysAhead);
+
   const mine = ((participations || []) as any[])
     .filter((p) => p.challenges)
-    .map((p) => ({ ...p, challenge: p.challenges, state: getChallengeState(p.challenges, new Date(), timezone) }));
+    .map((p) => ({ ...p, challenge: p.challenges, state: getChallengeState(p.challenges, reference, timezone) }));
 
   const challenges: TodayChallenge[] = await Promise.all(
     mine
@@ -104,13 +114,14 @@ export default async function TodayPage() {
     .sort((a, b) => a.startDay.localeCompare(b.startDay) || a.name.localeCompare(b.name));
 
   return (
-    <main className="mx-auto max-w-xl px-5 pt-7 pb-16 sm:pt-10">
+    <main data-kept-for={keptFor ?? undefined} className="mx-auto max-w-xl px-5 pt-7 pb-16 sm:pt-10">
       {challenges.length > 0 || upcoming.length > 0 ? (
         <EarlyTaps>
           <TodayLine
             challenges={challenges}
             upcoming={upcoming}
-            today={timezone ? getTodayDateStringWithTimezone(timezone) : getTodayDateString()}
+            today={keptFor ?? now}
+            isKept={keptFor !== null}
             timezone={timezone}
           />
         </EarlyTaps>
