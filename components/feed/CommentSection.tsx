@@ -99,7 +99,7 @@ export function CommentSection({ activityId, currentUserId }: CommentSectionProp
               </Link>
 
               <div className="flex-1 min-w-0">
-                <div className="bg-accent rounded-lg p-3">
+                <div className="rounded-xl bg-muted px-3.5 py-2.5">
                   <Link
                     href={`/profile/${comment.user.username}`}
                     className="font-semibold text-sm hover:underline"
@@ -121,7 +121,7 @@ export function CommentSection({ activityId, currentUserId }: CommentSectionProp
         </div>
       ) : (
         <div className="text-sm text-muted-foreground text-center py-2">
-          No comments yet. Be the first to comment!
+          No comments yet.
         </div>
       )}
 

@@ -13,10 +13,10 @@ import InviteLinkCard from '@/components/challenges/InviteLinkCard';
 import { AddOnetimeTaskButton } from '@/components/challenges/AddOnetimeTaskButton';
 import { BatchAddTasksModal } from '@/components/challenges/BatchAddTasksModal';
 import { DeadlineBadge } from '@/components/daily-entry/DeadlineBadge';
-import { Infinity, Trophy, ChevronRight, Users } from 'lucide-react';
+import { Infinity, Users } from 'lucide-react';
 import { AchievementBadge } from '@/components/achievements/AchievementBadge';
 import { calculateProgress } from '@/lib/achievements/checkAchievements';
-import type { Achievement, AchievementWithProgress, ParticipantStats, AchievementCategory } from '@/lib/achievements/types';
+import type { Achievement, AchievementWithProgress, ParticipantStats } from '@/lib/achievements/types';
 import { ChallengeStatsSection } from '@/components/challenges/ChallengeStatsSection';
 import { getChallengeState } from '@/lib/utils/challengeState';
 import { UpcomingCountdown } from '@/components/challenges/UpcomingCountdown';
@@ -230,23 +230,8 @@ export default async function ChallengeOverviewPage({
       {/* Progress Stats - Only show for participants */}
       {isParticipant && (
         <div className="mb-8">
-          {/* Hero Card - Total Points */}
-          <div className="rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 p-4 sm:p-6 shadow-lg text-white mb-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex-1">
-                <h3 className="text-xs sm:text-sm font-semibold mb-1 opacity-90">Total Points</h3>
-                <div className="text-3xl sm:text-4xl font-bold">{myStats.totalPoints}</div>
-              </div>
-              <div className="text-right flex-shrink-0">
-                <div className="text-xs opacity-90 mb-1">Current Streak</div>
-                <div className="text-2xl sm:text-3xl font-bold">{myStats.currentStreak}</div>
-                <div className="text-xs opacity-75">days in a row</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Stats Grid - Calculated on client for correct timezone */}
           <ChallengeStatsSection
+            totalPoints={myStats.totalPoints}
             startsAt={challenge.starts_at}
             endsAt={challenge.ends_at}
             durationDays={challenge.duration_days}
@@ -255,59 +240,8 @@ export default async function ChallengeOverviewPage({
             longestStreak={myStats.longestStreak}
           />
 
-          {/* Achievements Preview */}
-          {totalAchievements > 0 && (
-            <Card className="mt-4">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-yellow-500" />
-                    <CardTitle className="text-base">Achievements</CardTitle>
-                  </div>
-                  <Link
-                    href={`/challenges/${id}/achievements`}
-                    className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-                  >
-                    View all
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-                </div>
-                <CardDescription>
-                  {earnedCount} of {totalAchievements} earned
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-3">
-                  {/* Show earned achievements first, then in-progress, limit to 8 */}
-                  {achievementsWithProgress
-                    .filter(a => a.earned || (a.progress && a.progress.current > 0))
-                    .slice(0, 8)
-                    .map((achievement) => (
-                      <AchievementBadge
-                        key={achievement.id}
-                        name={achievement.name}
-                        description={achievement.description}
-                        icon={achievement.icon}
-                        category={achievement.category as AchievementCategory}
-                        earned={achievement.earned}
-                        progress={achievement.progress}
-                        size="sm"
-                        showName={false}
-                      />
-                    ))}
-                  {/* Show placeholder for remaining if less than 8 visible */}
-                  {achievementsWithProgress.filter(a => a.earned || (a.progress && a.progress.current > 0)).length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      Complete tasks to earn achievements!
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Today's Entry Card or Upcoming Countdown */}
-          <div className="mt-4">
+          <div className="mt-8">
             {isUpcoming ? (
               <Card>
                 <CardHeader>
@@ -336,10 +270,56 @@ export default async function ChallengeOverviewPage({
               />
             )}
           </div>
+
+          {/* Achievements Preview */}
+          {totalAchievements > 0 && (
+            <Card className="mt-8">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle>Achievements</CardTitle>
+                  <Link
+                    href={`/challenges/${id}/achievements`}
+                    className="text-sm underline underline-offset-4 decoration-1 hover:decoration-2"
+                  >
+                    See all
+                  </Link>
+                </div>
+                <CardDescription>
+                  {earnedCount} of {totalAchievements} earned
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-3">
+                  {/* Show earned achievements first, then in-progress, limit to 8 */}
+                  {achievementsWithProgress
+                    .filter(a => a.earned || (a.progress && a.progress.current > 0))
+                    .slice(0, 8)
+                    .map((achievement) => (
+                      <AchievementBadge
+                        key={achievement.id}
+                        name={achievement.name}
+                        description={achievement.description}
+                        value={achievement.trigger_value}
+                        earned={achievement.earned}
+                        progress={achievement.progress}
+                        size="sm"
+                        showName={false}
+                      />
+                    ))}
+                  {/* Show placeholder for remaining if less than 8 visible */}
+                  {achievementsWithProgress.filter(a => a.earned || (a.progress && a.progress.current > 0)).length === 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Your first one comes with your first entry.
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Challenge Details</CardTitle>
@@ -350,7 +330,7 @@ export default async function ChallengeOverviewPage({
               {creatorProfile?.username ? (
                 <Link
                   href={`/profile/${creatorProfile.username}`}
-                  className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 hover:underline underline-offset-2 transition-colors"
+                  className="underline underline-offset-4 decoration-1 hover:decoration-2"
                 >
                   {creatorProfile.username}
                 </Link>
@@ -417,7 +397,7 @@ export default async function ChallengeOverviewPage({
                 // Task hasn't started yet
                 if (startDate && now < startDate) {
                   return (
-                    <Badge variant="outline" className="text-xs text-amber-600 border-amber-300">
+                    <Badge variant="outline" className="text-xs text-muted-foreground border-border">
                       Starts {startDate.toLocaleDateString()}
                     </Badge>
                   );
@@ -435,7 +415,7 @@ export default async function ChallengeOverviewPage({
                 // Task is active with a custom end date
                 if (endDate) {
                   return (
-                    <Badge variant="outline" className="text-xs text-green-600 border-green-300">
+                    <Badge variant="outline" className="text-xs text-primary border-primary">
                       Until {endDate.toLocaleDateString()}
                     </Badge>
                   );
@@ -458,7 +438,7 @@ export default async function ChallengeOverviewPage({
                           <span className="text-sm text-muted-foreground">{index + 1}.</span>
                           <Link
                             href={`/challenges/${challenge.id}/entries`}
-                            className="font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 hover:underline underline-offset-2 transition-colors"
+                            className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2"
                           >
                             {metric.name}
                           </Link>
@@ -516,7 +496,7 @@ export default async function ChallengeOverviewPage({
                             <span className="text-sm text-muted-foreground">{index + 1}.</span>
                             <Link
                               href={`/challenges/${challenge.id}/entries`}
-                              className="font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 hover:underline underline-offset-2 transition-colors"
+                              className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2"
                             >
                               {metric.name}
                             </Link>
@@ -573,7 +553,7 @@ export default async function ChallengeOverviewPage({
           )}
 
           {/* Pending Join Requests */}
-          <Card className={pendingRequestsCount > 0 ? 'border-amber-500 dark:border-amber-400' : ''}>
+          <Card className={pendingRequestsCount > 0 ? 'border-border' : ''}>
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -581,7 +561,7 @@ export default async function ChallengeOverviewPage({
                   <CardTitle>Join Requests</CardTitle>
                 </div>
                 {pendingRequestsCount > 0 && (
-                  <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                  <Badge variant="secondary" className="bg-muted text-muted-foreground">
                     {pendingRequestsCount} pending
                   </Badge>
                 )}

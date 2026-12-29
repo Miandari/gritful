@@ -189,7 +189,7 @@ export function PostUpdateModal({
           )}
 
           {successMessage && (
-            <div className="text-sm text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/50 p-3 rounded-md">
+            <div className="text-sm text-primary bg-primary/10 p-3 rounded-md">
               {successMessage}
             </div>
           )}

@@ -221,7 +221,7 @@ export default function InviteLinkCard({ challengeId }: InviteLinkCardProps) {
               title="Copy link"
             >
               {copied ? (
-                <Check className="h-4 w-4 text-green-600" />
+                <Check className="h-4 w-4 text-primary" />
               ) : (
                 <Copy className="h-4 w-4" />
               )}
@@ -285,7 +285,7 @@ export default function InviteLinkCard({ challengeId }: InviteLinkCardProps) {
               variant="outline"
               size="sm"
               onClick={() => setShowRevokeDialog(true)}
-              className="text-destructive hover:text-destructive"
+              className="text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
               Revoke

@@ -32,21 +32,21 @@ type CategoryFilter = typeof CATEGORIES[number]['key'];
 function getNotificationIcon(type: string) {
   switch (type) {
     case 'join_request':
-      return <UserPlus className="h-5 w-5 text-blue-500" />;
+      return <UserPlus className="h-5 w-5 text-muted-foreground" />;
     case 'join_approved':
       return <Check className="h-5 w-5 text-primary" />;
     case 'join_rejected':
-      return <X className="h-5 w-5 text-red-500" />;
+      return <X className="h-5 w-5 text-destructive" />;
     case 'challenge_update':
-      return <MessageSquare className="h-5 w-5 text-blue-500" />;
+      return <MessageSquare className="h-5 w-5 text-muted-foreground" />;
     case 'participant_joined':
       return <Users className="h-5 w-5 text-primary" />;
     case 'streak_milestone':
-      return <Flame className="h-5 w-5 text-orange-500" />;
+      return <Flame className="h-5 w-5 text-muted-foreground" />;
     case 'points_milestone':
-      return <Trophy className="h-5 w-5 text-yellow-500" />;
+      return <Trophy className="h-5 w-5 text-muted-foreground" />;
     case 'leaderboard_overtake':
-      return <TrendingUp className="h-5 w-5 text-purple-500" />;
+      return <TrendingUp className="h-5 w-5 text-muted-foreground" />;
     default:
       return <Bell className="h-5 w-5 text-muted-foreground" />;
   }
@@ -194,14 +194,13 @@ export function NotificationFeed({ initialNotifications }: NotificationFeedProps
       </div>
 
       {/* Filter chips */}
-      <div className="flex gap-2 mb-6">
+      <div className="mb-6 flex flex-wrap gap-2">
         {CATEGORIES.map(({ key, label }) => (
           <Button
             key={key}
             variant={filter === key ? 'default' : 'outline'}
             size="sm"
             onClick={() => setFilter(key)}
-            className="rounded-full"
           >
             {label}
           </Button>
@@ -286,7 +285,7 @@ export function NotificationFeed({ initialNotifications }: NotificationFeedProps
                         asChild
                         variant="outline"
                         size="sm"
-                        className="h-7 text-xs"
+                        className="h-8 text-xs"
                       >
                         <Link href={actionLink.href}>
                           {actionLink.label}

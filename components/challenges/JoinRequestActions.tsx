@@ -54,8 +54,8 @@ export default function JoinRequestActions({ requestId }: JoinRequestActionsProp
   if (actionCompleted) {
     return (
       <div className="flex items-center gap-2 text-sm">
-        <CheckCircle className={`h-4 w-4 ${actionCompleted === 'approved' ? 'text-green-500' : 'text-muted-foreground'}`} />
-        <span className={actionCompleted === 'approved' ? 'text-green-600' : 'text-muted-foreground'}>
+        <CheckCircle className={`h-4 w-4 ${actionCompleted === 'approved' ? 'text-primary' : 'text-muted-foreground'}`} />
+        <span className={actionCompleted === 'approved' ? 'text-primary' : 'text-muted-foreground'}>
           {actionCompleted === 'approved' ? 'Approved' : 'Rejected'}
         </span>
       </div>
@@ -95,7 +95,7 @@ export default function JoinRequestActions({ requestId }: JoinRequestActionsProp
       </div>
 
       {error && (
-        <p className="text-xs text-red-600 mt-2">{error}</p>
+        <p className="text-xs text-destructive mt-2">{error}</p>
       )}
     </div>
   );

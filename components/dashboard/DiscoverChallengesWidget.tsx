@@ -2,7 +2,6 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Users, Calendar, ArrowRight, Target, Plus, Lock, CheckCircle, Clock, Key } from 'lucide-react';
 import { joinChallenge } from '@/app/actions/challenges';
@@ -86,10 +85,10 @@ export function DiscoverChallengesWidget({ challenges, isNewUser, joinRequests =
   const challengesToShow = showMore ? (isNewUser ? 6 : 5) : 3;
 
   return (
-    <Card className="border-2 border-blue-500/30">
+    <Card className="border-2 border-foreground">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-xl">
-          <Target className="h-5 w-5 text-blue-600" />
+          <Target className="h-5 w-5 text-foreground" />
           {isNewUser ? 'Get Started' : 'Discover More'}
         </CardTitle>
         <CardDescription className="text-base">
@@ -120,7 +119,7 @@ export function DiscoverChallengesWidget({ challenges, isNewUser, joinRequests =
                 const isCreator = currentUserId && challenge.creator_id === currentUserId;
 
                 return (
-                  <div key={challenge.id} className="group relative overflow-hidden rounded-lg border bg-card p-4 transition-all hover:border-blue-400 hover:shadow-md">
+                  <div key={challenge.id} className="group relative overflow-hidden rounded-lg border bg-card p-4 transition-all hover:border-foreground hover:shadow-md">
                     {isCreator && <CreatorRibbon />}
                     <Link
                       href={`/challenges/${challenge.id}`}
@@ -130,7 +129,7 @@ export function DiscoverChallengesWidget({ challenges, isNewUser, joinRequests =
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="font-semibold text-foreground line-clamp-1 group-hover:text-blue-600">
+                              <h4 className="font-semibold text-foreground line-clamp-1 group-hover:text-foreground">
                                 {challenge.name}
                               </h4>
                               {!challenge.is_public && (
@@ -138,7 +137,7 @@ export function DiscoverChallengesWidget({ challenges, isNewUser, joinRequests =
                               )}
                             </div>
                           </div>
-                          <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0 group-hover:text-blue-600 group-hover:translate-x-1 transition-transform" />
+                          <ArrowRight className="h-4 w-4 text-muted-foreground flex-shrink-0 group-hover:text-foreground group-hover:translate-x-1 transition-transform" />
                         </div>
                         {challenge.description && (
                           <p className="text-sm text-muted-foreground line-clamp-2">

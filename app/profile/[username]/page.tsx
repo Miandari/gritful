@@ -164,7 +164,7 @@ export default async function PublicProfilePage({
                     className="h-24 w-24 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="h-24 w-24 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-3xl font-bold">
+                  <div className="h-24 w-24 rounded-full bg-muted flex items-center justify-center text-3xl font-bold">
                     {(profile.username || 'U')[0].toUpperCase()}
                   </div>
                 )}
@@ -251,7 +251,7 @@ export default async function PublicProfilePage({
           <Card>
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center mb-2">
-                <Trophy className="h-5 w-5 text-yellow-500" />
+                <Trophy className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="text-2xl font-bold">{totalPoints}</div>
               <div className="text-xs text-muted-foreground">Total Points</div>
@@ -260,7 +260,7 @@ export default async function PublicProfilePage({
           <Card>
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center mb-2">
-                <Target className="h-5 w-5 text-blue-500" />
+                <Target className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="text-2xl font-bold">{activeChallenges}</div>
               <div className="text-xs text-muted-foreground">Active Challenges</div>
@@ -269,7 +269,7 @@ export default async function PublicProfilePage({
           <Card>
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center mb-2">
-                <Calendar className="h-5 w-5 text-green-500" />
+                <Calendar className="h-5 w-5 text-primary" />
               </div>
               <div className="text-2xl font-bold">{longestStreak}</div>
               <div className="text-xs text-muted-foreground">Longest Streak</div>
@@ -278,7 +278,7 @@ export default async function PublicProfilePage({
           <Card>
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center mb-2">
-                <Award className="h-5 w-5 text-orange-500" />
+                <Award className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="text-2xl font-bold">{achievementCount || 0}</div>
               <div className="text-xs text-muted-foreground">Badges</div>
@@ -287,7 +287,7 @@ export default async function PublicProfilePage({
           <Card>
             <CardContent className="p-4 text-center">
               <div className="flex items-center justify-center mb-2">
-                <Trophy className="h-5 w-5 text-purple-500" />
+                <Trophy className="h-5 w-5 text-muted-foreground" />
               </div>
               <div className="text-2xl font-bold">{challengesCreated}</div>
               <div className="text-xs text-muted-foreground">Created</div>
@@ -332,7 +332,7 @@ export default async function PublicProfilePage({
                     href={`/challenges/${participation.challenges.id}`}
                     className="block"
                   >
-                    <div className="flex items-center justify-between p-3 rounded-lg border hover:border-green-500 hover:bg-green-50 dark:hover:bg-green-900/10 transition-colors">
+                    <div className="flex items-center justify-between p-3 rounded-lg border hover:border-primary hover:bg-primary/10 transition-colors">
                       <div className="flex-1">
                         <h3 className="font-medium">{participation.challenges.name}</h3>
                         <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
@@ -341,7 +341,7 @@ export default async function PublicProfilePage({
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-xl font-bold text-blue-600 dark:text-blue-400">{participation.total_points || 0}</div>
+                        <div className="text-xl font-bold text-foreground">{participation.total_points || 0}</div>
                         <div className="text-xs text-muted-foreground">points</div>
                       </div>
                     </div>
@@ -385,7 +385,7 @@ export default async function PublicProfilePage({
                     href={`/challenges/${challenge.id}`}
                     className="block"
                   >
-                    <div className="flex items-center justify-between p-3 rounded-lg border hover:border-green-500 hover:bg-green-50 dark:hover:bg-green-900/10 transition-colors">
+                    <div className="flex items-center justify-between p-3 rounded-lg border hover:border-primary hover:bg-primary/10 transition-colors">
                       <div className="flex-1">
                         <h3 className="font-medium">{challenge.name}</h3>
                         <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">

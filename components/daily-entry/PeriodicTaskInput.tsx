@@ -13,7 +13,6 @@ import { PeriodBadge } from './PeriodBadge';
 import { savePeriodicTaskCompletion, deletePeriodicTaskCompletion } from '@/app/actions/periodicTasks';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { cn } from '@/lib/utils';
 import { FileUpload } from '@/components/ui/file-upload';
 import { DurationInput } from './DurationInput';
 import { Period, formatPeriodKey } from '@/lib/utils/periods';
@@ -95,13 +94,13 @@ export function PeriodicTaskInput({
   // For completed tasks, show the summary with delete option
   if (isCompletedThisPeriod) {
     return (
-      <Card className="p-4 bg-muted/30 border-green-500/20">
-        <div className="flex items-center justify-between">
+      <Card className="p-4 bg-muted/30 border-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <CheckCircle2 className="h-5 w-5 text-primary" />
             <a
               href={`/challenges/${challengeId}`}
-              className="font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 hover:underline underline-offset-2 transition-colors cursor-pointer flex items-center gap-1 group"
+              className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2 cursor-pointer flex items-center gap-1 group"
             >
               {task.name}
               <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -119,7 +118,8 @@ export function PeriodicTaskInput({
                   variant="outline"
                   size="sm"
                   disabled={isDeleting}
-                  className="h-8 w-8 p-0 border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20"
+                  aria-label="Undo"
+                  className="size-9 p-0"
                 >
                   {isDeleting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -140,7 +140,7 @@ export function PeriodicTaskInput({
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDelete}
-                    className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
+                    variant="destructive"
                   >
                     {isDeleting ? 'Removing...' : 'Remove'}
                   </AlertDialogAction>
@@ -192,7 +192,7 @@ export function PeriodicTaskInput({
   if (task.type === 'boolean') {
     return (
       <Card className="p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <Checkbox
               id={task.id}

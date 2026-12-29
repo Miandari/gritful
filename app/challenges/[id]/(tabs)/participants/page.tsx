@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { format } from 'date-fns';
 import Link from 'next/link';
-import { Flame, Trophy, UserPlus } from 'lucide-react';
 import RemoveParticipantButton from '@/components/challenges/RemoveParticipantButton';
 
 export const revalidate = 0;
@@ -98,15 +97,14 @@ export default async function ParticipantsPage({
       </div>
 
       {isCreator && !challenge.is_public && (
-        <Card className={pendingRequestsCount > 0 ? 'border-amber-500 dark:border-amber-400' : ''}>
+        <Card className={pendingRequestsCount > 0 ? 'border-border' : ''}>
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-muted-foreground" />
                 <CardTitle className="text-base">Pending Join Requests</CardTitle>
               </div>
               {pendingRequestsCount > 0 && (
-                <Badge variant="secondary" className="bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                <Badge variant="secondary" className="bg-muted text-muted-foreground">
                   {pendingRequestsCount} pending
                 </Badge>
               )}
@@ -137,11 +135,11 @@ export default async function ParticipantsPage({
           {members.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">No participants yet</p>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y">
               {members.map((member) => (
                 <div
                   key={member.id}
-                  className="flex items-center justify-between gap-3 border rounded-lg p-3"
+                  className="flex items-center justify-between gap-3 py-3"
                 >
                   <div className="flex items-center gap-3 min-w-0 flex-1">
                     <Avatar className="h-9 w-9">
@@ -174,19 +172,12 @@ export default async function ParticipantsPage({
                           </Badge>
                         )}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Trophy className="h-3 w-3" />
-                          {member.total_points || 0} pts
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Flame className="h-3 w-3" />
-                          {member.current_streak || 0} day streak
-                        </span>
+                      <p className="text-sm text-muted-foreground">
+                        {member.total_points || 0} points {'\u00b7'} {member.current_streak || 0} in a row
                         <span className="hidden sm:inline">
-                          Joined {format(new Date(member.joined_at), 'MMM d, yyyy')}
+                          {' \u00b7 '}joined {format(new Date(member.joined_at), 'MMM d, yyyy')}
                         </span>
-                      </div>
+                      </p>
                     </div>
                   </div>
 

@@ -10,7 +10,7 @@ import { QuickStatsWidget } from '@/components/dashboard/QuickStatsWidget';
 import { DiscoverChallengesWidget } from '@/components/dashboard/DiscoverChallengesWidget';
 import { ActiveChallengeCard } from '@/components/dashboard/ActiveChallengeCard';
 import { CreatorRibbon } from '@/components/challenges/CreatorBadge';
-import { Target, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { getChallengeState, ChallengeStateResult } from '@/lib/utils/challengeState';
 import { format, subDays } from 'date-fns';
 
@@ -312,12 +312,12 @@ async function DashboardContent({ userId }: { userId: string }) {
 
       {/* Pending Join Requests Notification */}
       {pendingJoinRequestsCount > 0 && (
-        <Card className="border-amber-500 dark:border-amber-400 bg-amber-50/50 dark:bg-amber-950/20">
+        <Card className="border-border bg-muted">
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900">
-                  <UserPlus className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                  <UserPlus className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div>
                   <p className="font-medium text-foreground">
@@ -356,8 +356,7 @@ async function DashboardContent({ userId }: { userId: string }) {
               <CardContent className="p-4">
                 <Button asChild className="w-full" size="lg">
                   <Link href="/dashboard/today">
-                    <Target className="mr-2 h-5 w-5" />
-                    Track Today
+                    Log today
                   </Link>
                 </Button>
               </CardContent>
@@ -499,8 +498,7 @@ async function DashboardContent({ userId }: { userId: string }) {
               <CardContent className="p-4">
                 <Button asChild className="w-full" size="lg">
                   <Link href="/dashboard/today">
-                    <Target className="mr-2 h-5 w-5" />
-                    Track Today
+                    Log today
                   </Link>
                 </Button>
               </CardContent>
@@ -518,7 +516,7 @@ async function DashboardContent({ userId }: { userId: string }) {
               const isOngoing = challenge.ends_at === null;
               return (
                 <Link key={challenge.id} href={`/challenges/${challenge.id}`}>
-                  <Card className="relative overflow-hidden transition-shadow hover:shadow-lg">
+                  <Card className="relative overflow-hidden">
                     <CreatorRibbon showOngoing={isOngoing} />
                     <CardHeader className="pt-8">
                       <CardTitle className="line-clamp-1">{challenge.name}</CardTitle>

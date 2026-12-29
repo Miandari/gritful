@@ -170,17 +170,13 @@ export default async function ChallengesPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold text-foreground">My Challenges</h1>
           <p className="mt-2 text-muted-foreground">
             {hasNoChallenges
               ? 'Start your journey by creating or joining a challenge'
-              : `Managing ${activeChallenges.length + (myCreatedChallenges?.length || 0)} active ${
-                  activeChallenges.length + (myCreatedChallenges?.length || 0) === 1
-                    ? 'challenge'
-                    : 'challenges'
-                }`}
+              : `${activeChallenges.length} running`}
           </p>
         </div>
         <div className="flex gap-2">
@@ -201,18 +197,15 @@ export default async function ChallengesPage({
 
       {/* Tabs */}
       <Tabs defaultValue={currentTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-6">
+        <TabsList className="mb-6">
           <TabsTrigger value="active" asChild>
             <Link
               href="/dashboard/challenges?tab=active"
               className="flex items-center gap-2"
             >
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">Active</span>
+              Active
               {activeChallenges.length > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {activeChallenges.length}
-                </Badge>
+                <span className="text-sm tabular-nums">{activeChallenges.length}</span>
               )}
             </Link>
           </TabsTrigger>
@@ -221,12 +214,9 @@ export default async function ChallengesPage({
               href="/dashboard/challenges?tab=created"
               className="flex items-center gap-2"
             >
-              <Trophy className="h-4 w-4" />
-              <span className="hidden sm:inline">Created</span>
+              Created
               {(myCreatedChallenges?.length || 0) > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {myCreatedChallenges?.length}
-                </Badge>
+                <span className="text-sm tabular-nums">{myCreatedChallenges?.length}</span>
               )}
             </Link>
           </TabsTrigger>
@@ -235,12 +225,9 @@ export default async function ChallengesPage({
               href="/dashboard/challenges?tab=history"
               className="flex items-center gap-2"
             >
-              <Clock className="h-4 w-4" />
-              <span className="hidden sm:inline">History</span>
+              History
               {historyChallenges.length > 0 && (
-                <Badge variant="secondary" className="ml-1">
-                  {historyChallenges.length}
-                </Badge>
+                <span className="text-sm tabular-nums">{historyChallenges.length}</span>
               )}
             </Link>
           </TabsTrigger>
@@ -299,8 +286,8 @@ export default async function ChallengesPage({
                   <Card
                     key={participation.id}
                     className={cn(
-                      "relative overflow-hidden transition-shadow hover:shadow-lg",
-                      isGracePeriod && "border-2 border-amber-400 bg-amber-50/30 dark:bg-amber-950/20",
+                      "relative overflow-hidden",
+                      isGracePeriod && "border-2 border-border bg-muted",
                       isUpcoming && "border-dashed"
                     )}
                   >
@@ -321,7 +308,7 @@ export default async function ChallengesPage({
                         ) : isGracePeriod ? (
                           <Badge
                             variant="outline"
-                            className="ml-2 shrink-0 flex items-center gap-1 bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-600"
+                            className="ml-2 shrink-0 flex items-center gap-1 bg-muted text-muted-foreground border-border"
                           >
                             <Clock className="h-3 w-3" />
                             {challengeState.daysRemainingInGrace}d grace
@@ -354,7 +341,7 @@ export default async function ChallengesPage({
                         {!isOngoing && !isUpcoming && (
                           <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                             <div
-                              className="h-full bg-blue-600 transition-all"
+                              className="h-full bg-foreground transition-all"
                               style={{ width: `${progress}%` }}
                             />
                           </div>
@@ -373,7 +360,7 @@ export default async function ChallengesPage({
                           <div>
                             <div className="text-muted-foreground text-xs">Today</div>
                             <div className="font-semibold">
-                              <TodayStatusBadge recentEntries={participantEntries} />
+                              {isGracePeriod ? <span className="text-muted-foreground">Ended</span> : <TodayStatusBadge recentEntries={participantEntries} />}
                             </div>
                           </div>
                         </div>
@@ -381,9 +368,11 @@ export default async function ChallengesPage({
                           <Button asChild size="sm" className="flex-1">
                             <Link href={`/challenges/${challenge.id}`}>View Details</Link>
                           </Button>
-                          <Button asChild size="sm" variant="outline" className="flex-1">
-                            <Link href="/dashboard/today">Track</Link>
-                          </Button>
+                          {!isGracePeriod && !isUpcoming && (
+                            <Button asChild size="sm" variant="outline" className="flex-1">
+                              <Link href="/dashboard/today">Log today</Link>
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </CardContent>
@@ -420,7 +409,7 @@ export default async function ChallengesPage({
 
                 return (
                   <Link key={challenge.id} href={`/challenges/${challenge.id}`}>
-                    <Card className="relative overflow-hidden transition-shadow hover:shadow-lg h-full">
+                    <Card className="relative overflow-hidden h-full">
                       <CreatorRibbon showOngoing={isOngoing} />
                       <CardHeader className="pt-8">
                         <div className="flex items-start justify-between">
@@ -498,7 +487,7 @@ export default async function ChallengesPage({
 
                 return (
                   <Link key={participation.id} href={`/challenges/${challenge.id}`}>
-                    <Card className="relative overflow-hidden transition-shadow hover:shadow-lg h-full opacity-80">
+                    <Card className="relative overflow-hidden h-full opacity-80">
                       {isCreator && <CreatorRibbon />}
                       <CardHeader className={isCreator ? 'pt-8' : ''}>
                         <div className="flex items-start justify-between">

@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle, Mail, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -25,7 +24,7 @@ export default async function UnsubscribePage({ params }: UnsubscribePageProps) 
 
   if (error || !result || !result.success) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-[calc(100vh-8rem)] bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="text-destructive">Invalid Unsubscribe Link</CardTitle>
@@ -70,12 +69,12 @@ export default async function UnsubscribePage({ params }: UnsubscribePageProps) 
   const isAllEmails = result.email_type === 'all' || !result.email_type
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-[calc(100vh-8rem)] bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <div className="flex items-center gap-3 mb-2">
-            <div className="rounded-full bg-green-100 dark:bg-green-900/20 p-2">
-              <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
+            <div className="rounded-full bg-primary/10 p-2">
+              <CheckCircle className="h-6 w-6 text-primary" />
             </div>
             <CardTitle>Successfully Unsubscribed</CardTitle>
           </div>
@@ -101,8 +100,8 @@ export default async function UnsubscribePage({ params }: UnsubscribePageProps) 
           </div>
 
           {!isAllEmails && (
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 p-4 space-y-2">
-              <p className="text-sm text-blue-900 dark:text-blue-100">
+            <div className="rounded-lg bg-muted p-4 space-y-2">
+              <p className="text-sm text-foreground">
                 You can still receive other types of email notifications. To manage all your email
                 preferences, visit your profile settings.
               </p>

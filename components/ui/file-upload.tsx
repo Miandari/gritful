@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react';
 import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { createClient } from '@/lib/supabase/client';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
@@ -143,7 +142,7 @@ export function FileUpload({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {urls.map((url, index) => (
           <div key={index} className="relative group">
-            <div className="aspect-square relative rounded-lg overflow-hidden bg-gray-100">
+            <div className="aspect-square relative rounded-lg overflow-hidden bg-muted">
               <Image
                 src={url}
                 alt={`Upload ${index + 1}`}
@@ -155,7 +154,7 @@ export function FileUpload({
             <button
               onClick={() => removeFile(index)}
               disabled={disabled}
-              className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
+              className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-0"
               type="button"
             >
               <X className="h-4 w-4" />
@@ -177,15 +176,15 @@ export function FileUpload({
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || disabled}
-              className="w-full h-full border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center hover:border-gray-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-full border-2 border-dashed border-border rounded-lg flex flex-col items-center justify-center hover:border-border transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               type="button"
             >
               {uploading ? (
-                <Loader2 className="h-8 w-8 text-gray-400 animate-spin" />
+                <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
               ) : (
                 <>
-                  <Upload className="h-8 w-8 text-gray-400 mb-2" />
-                  <span className="text-xs text-gray-600">Upload Photo</span>
+                  <Upload className="h-8 w-8 text-muted-foreground mb-2" />
+                  <span className="text-xs text-muted-foreground">Upload Photo</span>
                 </>
               )}
             </button>
@@ -194,7 +193,7 @@ export function FileUpload({
       </div>
 
       {urls.length === 0 && !uploading && (
-        <p className="text-sm text-gray-500 text-center">
+        <p className="text-sm text-muted-foreground text-center">
           <ImageIcon className="inline h-4 w-4 mr-1" />
           Add up to {maxFiles} photos to track your progress
         </p>

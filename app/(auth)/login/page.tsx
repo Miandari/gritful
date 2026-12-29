@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
+    <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center bg-background px-4 py-12">
       <Suspense
         fallback={
           <Card className="w-full max-w-md">

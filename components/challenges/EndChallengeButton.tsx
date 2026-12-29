@@ -70,7 +70,7 @@ export function EndChallengeButton({ challengeId, isOngoing, isCreator }: EndCha
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
-          <div className="text-sm text-red-600 bg-red-50 p-3 rounded">
+          <div className="text-sm text-destructive bg-destructive/10 p-3 rounded">
             {error}
           </div>
         )}
@@ -79,7 +79,7 @@ export function EndChallengeButton({ challengeId, isOngoing, isCreator }: EndCha
           <AlertDialogAction
             onClick={handleEnd}
             disabled={isEnding}
-            className="bg-red-600 hover:bg-red-700"
+            variant="destructive"
           >
             {isEnding ? 'Ending...' : 'End Challenge'}
           </AlertDialogAction>

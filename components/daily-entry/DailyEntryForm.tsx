@@ -279,7 +279,7 @@ export default function DailyEntryForm({
           <div className="space-y-2">
             <Label htmlFor={metric.id}>
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <Input
               id={metric.id}
@@ -307,7 +307,7 @@ export default function DailyEntryForm({
           <div className="space-y-2">
             <Label htmlFor={metric.id}>
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <DurationInput
               value={value}
@@ -322,7 +322,7 @@ export default function DailyEntryForm({
           <div className="space-y-2">
             <Label>
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             {metric.config?.allowMultiple ? (
               <div className="space-y-2">
@@ -374,7 +374,7 @@ export default function DailyEntryForm({
           <div className="space-y-2">
             <Label htmlFor={metric.id}>
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <Textarea
               id={metric.id}
@@ -398,7 +398,7 @@ export default function DailyEntryForm({
           <div className="space-y-2">
             <Label htmlFor={metric.id}>
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <FileUpload
               onUpload={(urls) => updateMetricValue(metric.id, urls)}
@@ -474,7 +474,7 @@ export default function DailyEntryForm({
                     type="button"
                     variant="outline"
                     disabled={isDeleting || isSubmitting}
-                    className="border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/10 dark:hover:bg-red-500/20"
+                    className="border-destructive text-destructive hover:bg-destructive/10"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -490,7 +490,7 @@ export default function DailyEntryForm({
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleDelete}
-                      className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
+                      variant="destructive"
                     >
                       {isDeleting ? 'Deleting...' : 'Delete'}
                     </AlertDialogAction>

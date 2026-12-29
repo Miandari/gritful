@@ -11,7 +11,7 @@ export function UpcomingBadge({ startsAt }: UpcomingBadgeProps) {
   const daysUntil = getDaysUntilStart(startsAt);
 
   return (
-    <Badge variant="outline" className="text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-600">
+    <Badge variant="outline" className="text-muted-foreground border-border">
       {daysUntil === 1 ? 'Starts tomorrow' : `Starts in ${daysUntil} days`}
     </Badge>
   );

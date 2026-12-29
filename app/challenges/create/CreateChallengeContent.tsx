@@ -65,8 +65,8 @@ export default function CreateChallengeContent() {
     return (
       <div className="flex min-h-[600px] items-center justify-center">
         <div className="text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
-          <p className="mt-2 text-gray-600">Loading...</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-foreground border-t-transparent"></div>
+          <p className="mt-2 text-muted-foreground">Loading...</p>
         </div>
       </div>
     );
@@ -125,31 +125,11 @@ export default function CreateChallengeContent() {
     return (
       <div className="min-h-screen bg-background">
         <div className="mx-auto max-w-6xl px-4 py-8">
-          {/* Breadcrumbs */}
-          <nav className="mb-4">
-            <ol className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-              <li>
-                <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-                  Dashboard
-                </Link>
-              </li>
-              <li>/</li>
-              <li className="text-gray-900 dark:text-gray-100 font-medium">Create Challenge</li>
-            </ol>
-          </nav>
-
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Create New Challenge</h1>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">
-              Choose a template or start from scratch to create your challenge
-            </p>
+            <h1 className="text-3xl font-bold text-foreground">New challenge</h1>
           </div>
 
-          <Card>
-            <CardContent className="p-6">
-              <TemplateSelectionScreen onSelectTemplate={handleTemplateSelection} />
-            </CardContent>
-          </Card>
+          <TemplateSelectionScreen onSelectTemplate={handleTemplateSelection} />
         </div>
       </div>
     );
@@ -159,24 +139,11 @@ export default function CreateChallengeContent() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-4xl px-4 py-8">
-        {/* Breadcrumbs */}
-        <nav className="mb-4">
-          <ol className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-            <li>
-              <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-                Dashboard
-              </Link>
-            </li>
-            <li>/</li>
-            <li className="text-gray-900 dark:text-gray-100 font-medium">Create Challenge</li>
-          </ol>
-        </nav>
-
         {/* Header with Back Button */}
         <div className="mb-8 flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Create New Challenge</h1>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">
+            <h1 className="text-3xl font-bold text-foreground">New challenge</h1>
+            <p className="mt-2 text-muted-foreground">
               Set up a challenge with custom tasks to track your progress
             </p>
           </div>
@@ -206,7 +173,7 @@ export default function CreateChallengeContent() {
             <AlertDialogCancel>Continue Editing</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmCancel}
-              className="bg-red-600 hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-700"
+              variant="destructive"
             >
               Leave Without Saving
             </AlertDialogAction>

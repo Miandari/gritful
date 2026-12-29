@@ -49,7 +49,7 @@ export default async function EditChallengePage({
           </Button>
 
           <h1 className="text-3xl font-bold text-foreground">Edit Challenge Settings</h1>
-          <p className="mt-2 text-gray-600">{challenge.name}</p>
+          <p className="mt-2 text-muted-foreground">{challenge.name}</p>
         </div>
 
         <EditChallengeForm challenge={challenge} />

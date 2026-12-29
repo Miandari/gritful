@@ -93,7 +93,7 @@ export function Step1BasicInfo({ onNext, onBackToTemplates }: Step1BasicInfoProp
           placeholder="e.g., 30-Day Fitness Challenge"
           className="mt-1"
         />
-        {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
+        {errors.name && <p className="mt-1 text-sm text-destructive">{errors.name.message}</p>}
       </div>
 
       <div>
@@ -106,7 +106,7 @@ export function Step1BasicInfo({ onNext, onBackToTemplates }: Step1BasicInfoProp
           className="mt-1"
         />
         {errors.description && (
-          <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
+          <p className="mt-1 text-sm text-destructive">{errors.description.message}</p>
         )}
       </div>
 
@@ -143,7 +143,7 @@ export function Step1BasicInfo({ onNext, onBackToTemplates }: Step1BasicInfoProp
               className="mt-1"
             />
             {errors.duration_days && (
-              <p className="mt-1 text-sm text-red-600">{errors.duration_days.message}</p>
+              <p className="mt-1 text-sm text-destructive">{errors.duration_days.message}</p>
             )}
           </div>
         )}
@@ -157,7 +157,7 @@ export function Step1BasicInfo({ onNext, onBackToTemplates }: Step1BasicInfoProp
             className="mt-1"
           />
           {errors.starts_at && (
-            <p className="mt-1 text-sm text-red-600">{errors.starts_at.message}</p>
+            <p className="mt-1 text-sm text-destructive">{errors.starts_at.message}</p>
           )}
           {watchStartDate && new Date(watchStartDate) < new Date(format(new Date(), 'yyyy-MM-dd')) && (
             <p className="mt-1 text-sm text-muted-foreground">
@@ -168,23 +168,23 @@ export function Step1BasicInfo({ onNext, onBackToTemplates }: Step1BasicInfoProp
       </div>
 
       {watchStartDate && (watchDuration || watchIsOngoing) && (
-        <div className={`rounded-lg p-4 ${watchIsOngoing ? 'bg-purple-50' : 'bg-blue-50'}`}>
+        <div className={`rounded-lg p-4 ${watchIsOngoing ? 'bg-muted' : 'bg-muted'}`}>
           {watchIsOngoing ? (
             <>
-              <p className="text-sm text-purple-900 flex items-center gap-2">
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
                 <Infinity className="h-4 w-4" />
                 <span className="font-semibold">Ongoing Challenge</span>
               </p>
-              <p className="text-sm text-purple-900 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 This challenge will continue until you manually end it for all participants.
               </p>
             </>
           ) : (
             <>
-              <p className="text-sm text-blue-900">
+              <p className="text-sm text-foreground">
                 <span className="font-semibold">Challenge Duration:</span> {watchDuration} days
               </p>
-              <p className="text-sm text-blue-900">
+              <p className="text-sm text-foreground">
                 <span className="font-semibold">Ends on:</span> {calculateEndDate()}
               </p>
             </>

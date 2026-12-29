@@ -1,12 +1,9 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound, redirect } from 'next/navigation';
 import { ProgressCalendar } from '@/components/progress/ProgressCalendar';
-import { StreakDisplay } from '@/components/progress/StreakDisplay';
 import { ParticipantsLeaderboard } from '@/components/progress/ParticipantsLeaderboard';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import { ProgressStatsSection } from '@/components/progress/ProgressStatsSection';
 import { ProgressTimelineCards } from '@/components/progress/ProgressTimelineCards';
 
@@ -167,23 +164,7 @@ export default async function ProgressPage({
     });
 
   return (
-    <div className="min-h-screen bg-background py-6 sm:py-8">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <Button asChild variant="ghost" className="mb-4" size="sm">
-            <Link href={`/challenges/${id}`}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Challenge
-            </Link>
-          </Button>
-
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Challenge Progress</h1>
-            <p className="mt-2 text-sm sm:text-base text-muted-foreground">{challenge.name}</p>
-          </div>
-        </div>
-
+    <div>
         {/* Quick Personal Stats - uses ProgressStatsSection for correct client-side timezone handling */}
         <ProgressStatsSection
           startsAt={challenge.starts_at}
@@ -194,85 +175,27 @@ export default async function ProgressPage({
           longestStreak={myParticipation.longest_streak || 0}
           totalPoints={myParticipation.total_points || 0}
           onetimePoints={onetimePoints}
+          bonusPoints={myEntries?.reduce((sum, e) => sum + (e.bonus_points || 0), 0) || 0}
           rank={participantsWithStats.findIndex(p => p.user_id === user.id) + 1}
           totalParticipants={participantsWithStats.length}
         />
 
         {/* Tabs */}
         <Tabs defaultValue="leaderboard" className="w-full">
-          <TabsList className="mb-8">
+          <TabsList className="mb-4">
             <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
-            <TabsTrigger value="your-progress">Your Progress</TabsTrigger>
+            <TabsTrigger value="your-progress">My days</TabsTrigger>
           </TabsList>
 
           {/* Your Progress Tab */}
           <TabsContent value="your-progress" className="space-y-8">
-            {/* Points Card */}
-            <div className="rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 p-4 sm:p-6 shadow-lg text-white">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex-1">
-                  <h3 className="text-base sm:text-lg font-semibold mb-1 opacity-90">Total Points</h3>
-                  <div className="text-4xl sm:text-5xl font-bold">{myParticipation.total_points || 0}</div>
-                </div>
-                <div className="text-right flex-shrink-0">
-                  <div className="text-xs sm:text-sm opacity-90 mb-1">Points breakdown</div>
-                  <div className="space-y-1 text-xs sm:text-sm">
-                    <div>Daily: {myEntries?.reduce((sum, e) => sum + (e.points_earned || 0), 0) || 0}</div>
-                    <div>Bonus: {myEntries?.reduce((sum, e) => sum + (e.bonus_points || 0), 0) || 0}</div>
-                    {onetimeTasksTotal > 0 && (
-                      <div>One-time: {onetimePoints}</div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* One-time Tasks Progress (only show if there are one-time tasks) */}
             {onetimeTasksTotal > 0 && (
-              <div className="rounded-lg bg-card p-4 sm:p-6 shadow">
-                <h3 className="text-base sm:text-lg font-semibold mb-4">One-time Tasks</h3>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-3xl font-bold">
-                      {onetimeTasksCompleted}/{onetimeTasksTotal}
-                    </div>
-                    <div className="text-sm text-muted-foreground">tasks completed</div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-green-600">
-                      +{onetimePoints}
-                    </div>
-                    <div className="text-sm text-muted-foreground">points earned</div>
-                  </div>
-                </div>
-                {/* Progress bar */}
-                <div className="mt-4">
-                  <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-green-500 rounded-full transition-all"
-                      style={{
-                        width: `${onetimeTasksTotal > 0 ? (onetimeTasksCompleted / onetimeTasksTotal) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1 text-right">
-                    {onetimeTasksTotal > 0
-                      ? Math.round((onetimeTasksCompleted / onetimeTasksTotal) * 100)
-                      : 0}% complete
-                  </div>
-                </div>
-              </div>
+              <p>
+                One-time tasks: {onetimeTasksCompleted} of {onetimeTasksTotal} done
+                <span className="text-muted-foreground">, {onetimePoints} points</span>
+              </p>
             )}
-
-            {/* Streak Display */}
-            <StreakDisplay
-              currentStreak={myParticipation.current_streak || 0}
-              longestStreak={myParticipation.longest_streak || 0}
-              completedDays={myCompletedDays}
-              startsAt={challenge.starts_at}
-              endsAt={challenge.ends_at}
-              durationDays={challenge.duration_days}
-            />
 
             {/* Calendar View */}
             <ProgressCalendar
@@ -312,7 +235,6 @@ export default async function ProgressPage({
             />
           </TabsContent>
         </Tabs>
-      </div>
     </div>
   );
 }

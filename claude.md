@@ -238,13 +238,12 @@ LEFT JOIN profiles p ON p.id = cp.user_id;
 ### Key Files:
 - `/app/profile/[username]/page.tsx` - Public profile page
 - `/components/progress/ParticipantsLeaderboard.tsx` - Clickable usernames on leaderboard
-- `/components/progress/ParticipantProgressCard.tsx` - Clickable usernames in progress cards
 - `/supabase/migrations/20250113000001_fix_public_profile_rls.sql` - RLS policy fix
 
 ### UX Improvements (2025-01-13)
 - [DONE] Fixed form values not displaying when navigating between dates in /entries
 - [DONE] Fixed number input UX - empty fields instead of showing "0"
-- [DONE] Made challenge titles clickable on /today page with green color and arrow icon
+- [DONE] Made challenge titles clickable on /today page
 - [DONE] Fixed step indicator dark mode colors (changed blue to green, proper contrast)
 
 ### Points-Based Scoring System
@@ -268,53 +267,23 @@ LEFT JOIN profiles p ON p.id = cp.user_id;
 
 ## Pending Work
 
-### App Redesign - Match Landing Page Style
-- [ ] **Add Dark/Light Theme Toggle System**
-  - Implement theme provider (next-themes or custom context)
-  - Add theme toggle component to navigation
-  - Persist theme preference in localStorage
+### App Redesign (December 2026)
+The look follows miandari.dev with a light touch. The earlier neon plan is dropped.
 
-- [ ] **Update Color Scheme**
-  - Primary background: `#0A0A0B`
-  - Secondary background: `#0F1419`
-  - Accent color: `#00FF88`
-  - Card background: `#151515`
-  - Card borders: `#2A2A2A`
-  - Primary text: `#FFFFFF`
-  - Secondary text: `#9CA3AF`
+- **Colors, type and shape live in `app/globals.css`.** Screens use the names (`text-muted-foreground`, `bg-card`, `text-primary`), never a fixed color such as `text-gray-600` or `dark:` pairs.
+- **Type**: Newsreader for headings, IBM Plex Sans for the rest. Nothing smaller than 13px.
+- **One accent, green**, for what is done. Buttons are ink: one filled per screen, the rest outlined. Red only for deleting and errors.
+- **Days are dots** (`components/shared/DayDot.tsx`): filled is done, half is part done, hollow is not done. The one calendar is `components/progress/DayCalendar.tsx`.
+- **Numbers** sit on one line without boxes (`components/shared/Stats.tsx`).
+- **Logo**: `lib/brand/logo.ts` holds the drawing; `npx tsx scripts/generate-icons.ts` makes every icon and splash screen from it.
+- Links are underlined words. Icons only where everyone knows them.
 
-- [ ] **Apply Dark Gradient Backgrounds**
-  - Use `linear-gradient(to bottom, #0A0A0B 0%, #0F1419 100%)` throughout app
-  - Add subtle radial green glow (`rgba(0, 255, 136, 0.15)`) where appropriate
-
-- [ ] **Update Button Styles**
-  - Primary: Green accent (`#00FF88`) with dark text (`#0A0A0B`)
-  - Secondary: White (`#FFFFFF`) with dark text
-  - Add hover scale animations (`hover:scale-105`)
-
-- [ ] **Update Icons and Components**
-  - Ensure all icons from lucide-react match landing page style
-  - Update icon colors to match theme
-
-- [ ] **Update Card Components**
-  - Background: `#151515`
-  - Borders: `#2A2A2A` (1px)
-  - Border radius: rounded-2xl
-  - Apply consistent padding
-
-- [ ] **Apply Inter Font Family**
-  - Set `fontFamily: 'Inter, system-ui, -apple-system, sans-serif'` globally
-  - Update all custom styled components
-
-- [ ] **Update Navigation Bar**
-  - Match landing page dark aesthetic
-  - Use new color scheme
-  - Add theme toggle button
-
-- [ ] **Test Theme Switching**
-  - Test all pages with dark theme
-  - Test all pages with light theme (if implemented)
-  - Ensure no style conflicts or broken components
+Order of work:
+- [x] Repairs, streak bonus, logo
+- [x] Fonts, colors, shared pieces, cleanup
+- [ ] Today screen
+- [ ] Challenge page (Group and My days) and Inbox
+- [ ] Invite and create flow
 
 ### Email Notification System (Using Resend + Supabase)
 **Strategy**: Conservative defaults - only challenge updates enabled initially

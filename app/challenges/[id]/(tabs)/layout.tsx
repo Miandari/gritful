@@ -178,9 +178,9 @@ export default async function ChallengeLayout({
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-2 sm:justify-end sm:flex-wrap">
+            <div className="flex flex-wrap gap-2 sm:justify-end">
               {!user && challenge.is_public && canStillJoin && (
-                <Button asChild size="sm" className="w-full sm:w-auto">
+                <Button asChild size="sm">
                   <Link href={`/challenges/${id}/join`}>Join this challenge</Link>
                 </Button>
               )}
@@ -203,14 +203,13 @@ export default async function ChallengeLayout({
               )}
               {isParticipant && (
                 <>
-                  <Button asChild size="sm" className="w-full sm:w-auto">
-                    <Link href="/dashboard/today">Track Today</Link>
+                  <Button asChild size="sm">
+                    <Link href="/dashboard/today">Log today</Link>
                   </Button>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="w-full sm:w-auto sm:size-9 sm:px-0">
+                      <Button variant="outline" size="icon-sm" aria-label="More">
                         <MoreVertical className="h-4 w-4" />
-                        <span className="sm:hidden ml-2">More Options</span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-48">
@@ -328,7 +327,6 @@ export default async function ChallengeLayout({
         {/* Tab Navigation */}
         <ChallengeTabs
           challengeId={id}
-          participantCount={participantCount}
           unreadCount={unreadCount}
           unreadActivityCount={unreadActivityCount}
           isParticipant={isParticipant}

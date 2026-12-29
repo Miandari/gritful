@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, Clock, Infinity, ArrowUpRight } from 'lucide-react';
+import { CheckCircle, Clock, Infinity } from 'lucide-react';
 import { ChallengeStateResult } from '@/lib/utils/challengeState';
 import { cn } from '@/lib/utils';
 import { parseLocalDate, getLocalDateFromISO, getDisplayStreak } from '@/lib/utils/dates';
@@ -79,20 +79,19 @@ export function TodayChallengeCard({
   return (
     <Card
       className={cn(
-        isCompleted && 'border-green-500 border-2',
-        isGracePeriod && !isCompleted && 'border-2 border-amber-400 bg-amber-50/30 dark:bg-amber-950/20'
+        isCompleted && 'border-primary',
+        isGracePeriod && !isCompleted && 'bg-muted'
       )}
     >
       <CardHeader>
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div>
             <CardTitle>
               <Link
                 href={`/challenges/${challenge.id}`}
-                className="flex items-center gap-2 text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 transition-colors group w-fit underline-offset-4 hover:underline"
+                className="w-fit underline decoration-1 underline-offset-4 hover:decoration-2"
               >
                 {challenge.name}
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </CardTitle>
             <CardDescription className="mt-1">
@@ -110,7 +109,7 @@ export function TodayChallengeCard({
             {isGracePeriod && (
               <Badge
                 variant="outline"
-                className="bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-600"
+                className="bg-muted text-muted-foreground border-border"
               >
                 <Clock className="mr-1 h-3 w-3" />
                 {challengeState.daysRemainingInGrace}d grace
@@ -118,7 +117,7 @@ export function TodayChallengeCard({
             )}
             {!isGracePeriod && <Badge variant="secondary">{displayStreak} day streak</Badge>}
             {isCompleted && !isGracePeriod && (
-              <Badge variant="default" className="bg-green-600 dark:bg-green-600">
+              <Badge className="bg-primary text-primary-foreground">
                 <CheckCircle className="mr-1 h-3 w-3" />
                 Completed
               </Badge>

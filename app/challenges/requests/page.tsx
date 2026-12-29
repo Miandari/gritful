@@ -35,7 +35,7 @@ export default async function JoinRequestsPage() {
         </div>
         <Card>
           <CardContent className="py-12 text-center">
-            <p className="text-gray-600">You haven't created any challenges yet</p>
+            <p className="text-muted-foreground">You haven't created any challenges yet</p>
           </CardContent>
         </Card>
       </div>
@@ -92,7 +92,7 @@ export default async function JoinRequestsPage() {
         </CardHeader>
         <CardContent>
           {pendingRequests.length === 0 ? (
-            <p className="text-gray-600 text-center py-8">No pending requests</p>
+            <p className="text-muted-foreground text-center py-8">No pending requests</p>
           ) : (
             <div className="space-y-4">
               {pendingRequests.map((request) => (
@@ -105,14 +105,14 @@ export default async function JoinRequestsPage() {
                       <span className="font-medium">
                         {request.profile?.username || 'Unknown User'}
                       </span>
-                      <span className="text-gray-600">wants to join</span>
+                      <span className="text-muted-foreground">wants to join</span>
                       <span className="font-medium">{request.challenge?.name}</span>
                     </div>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                       Requested {format(new Date(request.created_at), 'MMM d, yyyy h:mm a')}
                     </p>
                     {request.message && (
-                      <p className="text-sm text-gray-700 mt-2 italic">"{request.message}"</p>
+                      <p className="text-sm text-foreground mt-2 italic">"{request.message}"</p>
                     )}
                   </div>
 
@@ -132,7 +132,7 @@ export default async function JoinRequestsPage() {
         </CardHeader>
         <CardContent>
           {reviewedRequests.length === 0 ? (
-            <p className="text-gray-600 text-center py-8">No reviewed requests yet</p>
+            <p className="text-muted-foreground text-center py-8">No reviewed requests yet</p>
           ) : (
             <div className="space-y-3">
               {reviewedRequests.map((request) => (
@@ -145,10 +145,10 @@ export default async function JoinRequestsPage() {
                       <span className="font-medium">
                         {request.profile?.username || 'Unknown User'}
                       </span>
-                      <span className="text-gray-600">requested to join</span>
+                      <span className="text-muted-foreground">requested to join</span>
                       <span className="font-medium">{request.challenge?.name}</span>
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       {format(new Date(request.created_at), 'MMM d, yyyy')}
                     </p>
                   </div>

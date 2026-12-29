@@ -1,4 +1,4 @@
-import { format, isSameDay, startOfDay } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { getPeriodForDate, isPeriodEnded } from './periods';
 
 /**
@@ -6,13 +6,13 @@ import { getPeriodForDate, isPeriodEnded } from './periods';
  */
 export type DayStatus =
   | 'outside'         // Not in challenge period or future
-  | 'all_complete'    // Daily + period tasks all done (dark green)
-  | 'completed'       // Daily done or period done (green)
-  | 'partial'         // Some tasks done (light green)
-  | 'late'            // Completed but submitted late (yellow)
-  | 'period_pending'  // No daily tasks, period task available (blue)
-  | 'today'           // Today, incomplete (blue outline)
-  | 'missed';         // Deadline passed without completion (red)
+  | 'all_complete'    // Daily + period tasks all done
+  | 'completed'       // Daily done or period done
+  | 'partial'         // Some tasks done
+  | 'late'            // Completed but submitted late
+  | 'period_pending'  // No daily tasks, period task available
+  | 'today'           // Today, incomplete
+  | 'missed';         // Deadline passed without completion
 
 export interface DailyEntry {
   entry_date: string;
@@ -207,55 +207,4 @@ export function getDayStatus(params: GetDayStatusParams): DayStatus {
 
   // No tasks at all
   return 'outside';
-}
-
-/**
- * Get the CSS classes for a day status (background color)
- */
-export function getDayStatusClasses(status: DayStatus): string {
-  switch (status) {
-    case 'all_complete':
-      // Solid green background with glow - very distinct "perfect day" look
-      return 'border-green-500 bg-green-500 dark:bg-green-600 ring-2 ring-green-400/50 dark:ring-green-400/40 shadow-[0_0_8px_rgba(34,197,94,0.4)]';
-    case 'completed':
-      return 'border-green-500 bg-green-500/10 dark:bg-green-500/20';
-    case 'partial':
-      return 'border-green-400 bg-green-400/10 dark:bg-green-400/20';
-    case 'late':
-      return 'border-yellow-500 bg-yellow-500/10 dark:bg-yellow-500/20';
-    case 'period_pending':
-      return 'border-blue-500 bg-blue-500/10 dark:bg-blue-500/20';
-    case 'today':
-      return 'border-blue-500 bg-blue-500/10 dark:bg-blue-500/20';
-    case 'missed':
-      return 'border-red-400 bg-red-400/10 dark:bg-red-400/20';
-    case 'outside':
-    default:
-      return 'border-border/50 bg-muted/50';
-  }
-}
-
-/**
- * Get the icon color classes for a day status
- */
-export function getDayStatusIconColor(status: DayStatus): string {
-  switch (status) {
-    case 'all_complete':
-      return 'text-green-700 dark:text-green-300';
-    case 'completed':
-      return 'text-green-600 dark:text-green-400';
-    case 'partial':
-      return 'text-green-500 dark:text-green-400';
-    case 'late':
-      return 'text-yellow-600 dark:text-yellow-400';
-    case 'period_pending':
-      return 'text-blue-600 dark:text-blue-400';
-    case 'today':
-      return 'text-blue-600 dark:text-blue-400';
-    case 'missed':
-      return 'text-red-500 dark:text-red-400';
-    case 'outside':
-    default:
-      return 'text-muted-foreground/40';
-  }
 }

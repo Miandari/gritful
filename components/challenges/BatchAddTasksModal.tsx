@@ -136,7 +136,6 @@ export function BatchAddTasksModal({ challengeId, challengeEndDate }: BatchAddTa
           <Button
             onClick={handleSubmit}
             disabled={taskCount === 0 || isSubmitting}
-            className="bg-green-600 hover:bg-green-700 text-white"
           >
             {isSubmitting ? 'Adding...' : `Add ${taskCount} Task${taskCount === 1 ? '' : 's'}`}
           </Button>

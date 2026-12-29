@@ -12,14 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  ChevronRight,
-  Calendar,
-  Target
-} from 'lucide-react';
+import { CheckCircle2, AlertCircle, ChevronRight } from 'lucide-react';
 import { saveDailyEntry, type SaveEntrySocial } from '@/app/actions/entries';
 import { parseLocalDate, getUserTimezone } from '@/lib/utils/dates';
 import { getCurrentWeek, getCurrentMonth, formatPeriodKey } from '@/lib/utils/periods';
@@ -274,7 +267,7 @@ export function TodayEntryCard({
           <div className="flex items-center justify-between py-2 gap-4">
             <Label htmlFor={metric.id} className="text-sm shrink-0">
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <div className="flex items-center gap-2">
               <Input
@@ -306,7 +299,7 @@ export function TodayEntryCard({
             <div className="flex items-center justify-between gap-4">
               <Label className="text-sm shrink-0">
                 {metric.name}
-                {metric.required && <span className="text-red-500 ml-1">*</span>}
+                {metric.required && <span className="text-destructive ml-1">*</span>}
               </Label>
               <DurationInput
                 value={value}
@@ -329,7 +322,7 @@ export function TodayEntryCard({
             <div className="py-2">
               <Label className="text-sm mb-2 block">
                 {metric.name}
-                {metric.required && <span className="text-red-500 ml-1">*</span>}
+                {metric.required && <span className="text-destructive ml-1">*</span>}
               </Label>
               <div className="flex flex-wrap gap-2">
                 {metric.config.options?.map((option) => (
@@ -360,7 +353,7 @@ export function TodayEntryCard({
           <div className="py-2">
             <Label className="text-sm mb-2 block">
               {metric.name}
-              {metric.required && <span className="text-red-500 ml-1">*</span>}
+              {metric.required && <span className="text-destructive ml-1">*</span>}
             </Label>
             <RadioGroup
               value={value || ''}
@@ -388,7 +381,7 @@ export function TodayEntryCard({
             <span>{metric.name}</span>
             <Link
               href={`/challenges/${challengeId}/entries`}
-              className="text-xs text-green-600 hover:underline flex items-center gap-1"
+              className="text-xs text-primary hover:underline flex items-center gap-1"
             >
               Edit in Entries <ChevronRight className="h-3 w-3" />
             </Link>
@@ -403,9 +396,9 @@ export function TodayEntryCard({
   // If no actionable tasks, show a minimal message
   if (!hasActionableTasks) {
     return (
-      <Card className="border-green-500/50">
+      <Card className="border-primary">
         <CardContent className="py-4">
-          <div className="flex items-center gap-2 text-green-600">
+          <div className="flex items-center gap-2 text-primary">
             <CheckCircle2 className="h-5 w-5" />
             <span className="font-medium">All tasks complete!</span>
           </div>
@@ -415,7 +408,7 @@ export function TodayEntryCard({
   }
 
   return (
-    <Card className={isCompleted ? 'border-green-500 border-2' : ''}>
+    <Card className={isCompleted ? 'border-primary' : ''}>
       {/* Achievement Popup */}
       <AchievementQueue
         achievements={newAchievements}
@@ -424,13 +417,10 @@ export function TodayEntryCard({
 
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Target className="h-5 w-5 text-muted-foreground" />
-            <CardTitle className="text-base">Today&apos;s Entry</CardTitle>
-          </div>
+          <CardTitle>Today</CardTitle>
           <div className="flex items-center gap-2">
             {isCompleted && (
-              <Badge variant="default" className="bg-green-600">
+              <Badge className="bg-primary text-primary-foreground">
                 <CheckCircle2 className="mr-1 h-3 w-3" />
                 Completed
               </Badge>
@@ -440,9 +430,8 @@ export function TodayEntryCard({
             )}
             <Link
               href={`/challenges/${challengeId}/entries`}
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+              className="text-sm underline decoration-1 underline-offset-4 hover:decoration-2"
             >
-              <Calendar className="h-3 w-3" />
               All entries
             </Link>
           </div>
@@ -469,10 +458,10 @@ export function TodayEntryCard({
             )}
 
             {social && social.totalParticipants > 1 && (
-              <div className="mt-3 rounded-md border border-green-500/40 bg-green-500/10 p-3 text-sm">
+              <div className="mt-3 rounded-md border border-primary bg-primary/10 p-3 text-sm">
                 <Link
                   href={`/challenges/${challengeId}/progress`}
-                  className="font-medium text-green-600 dark:text-green-400 hover:underline"
+                  className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2"
                 >
                   {social.rank === 1
                     ? `You're leading the pack (#1 of ${social.totalParticipants})`
@@ -525,7 +514,6 @@ export function TodayEntryCard({
           <div className="pt-3 border-t">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">This Week</span>
               </div>
               <span className="text-xs text-muted-foreground">
@@ -553,7 +541,6 @@ export function TodayEntryCard({
           <div className="pt-3 border-t">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">This Month</span>
               </div>
               <span className="text-xs text-muted-foreground">
@@ -581,7 +568,6 @@ export function TodayEntryCard({
           <div className="pt-3 border-t">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">One-time</span>
               </div>
               <span className="text-xs text-muted-foreground">

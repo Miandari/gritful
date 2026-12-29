@@ -88,7 +88,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="public" className="font-medium">
                   Public Challenge
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Anyone can discover and join this challenge
                 </p>
               </div>
@@ -99,7 +99,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="private" className="font-medium">
                   Private Challenge
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Only people with an invite code can join
                 </p>
               </div>
@@ -121,7 +121,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="strict" className="font-medium">
                   Strict Mode
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Missing a day means starting over from Day 1 (like 75 Hard)
                 </p>
               </div>
@@ -132,7 +132,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="flexible" className="font-medium">
                   Flexible Mode
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Can continue with missed days showing as incomplete
                 </p>
               </div>
@@ -143,7 +143,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="grace" className="font-medium">
                   Grace Period
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Can complete previous day's entry until end of next day
                 </p>
               </div>
@@ -169,7 +169,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
               <Label htmlFor="lock_entries" className="font-medium cursor-pointer">
                 Lock daily entries after submission
               </Label>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Prevent editing once a day's entry is submitted
               </p>
             </div>
@@ -187,7 +187,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
               <Label htmlFor="is_template" className="font-medium cursor-pointer">
                 Save as template
               </Label>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Allow others to copy this challenge structure
               </p>
             </div>
@@ -205,7 +205,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
               <Label htmlFor="show_participant_details" className="font-medium cursor-pointer">
                 Show participant details to other members
               </Label>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 Allow participants to see each other's full progress including task data and notes
               </p>
             </div>
@@ -216,7 +216,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
               <Label htmlFor="grace_period_days" className="font-medium">
                 Grace Period (days)
               </Label>
-              <p className="text-sm text-gray-600 mb-2">
+              <p className="text-sm text-muted-foreground mb-2">
                 Allow entry logging for this many days after the challenge ends.
                 Challenges in grace period show an amber indicator.
               </p>
@@ -256,7 +256,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="enable_streak_bonus" className="font-medium cursor-pointer">
                   Enable streak bonus
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Each day in a row adds 4% to that day&apos;s points, up to 20% after five days
                 </p>
               </div>
@@ -274,7 +274,7 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
                 <Label htmlFor="enable_perfect_day_bonus" className="font-medium cursor-pointer">
                   Enable perfect day bonus
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Award bonus points for completing all required tasks
                 </p>
                 {watchEnablePerfectDayBonus && (
@@ -298,11 +298,11 @@ export function Step3Settings({ onNext, onPrev }: Step3SettingsProps) {
         </CardContent>
       </Card>
 
-      <div className="rounded-lg bg-blue-50 p-4">
+      <div className="rounded-lg bg-muted p-4">
         <div className="flex">
-          <Info className="h-5 w-5 text-blue-600" />
+          <Info className="h-5 w-5 text-foreground" />
           <div className="ml-3">
-            <p className="text-sm text-blue-900">
+            <p className="text-sm text-foreground">
               You can change these settings later, except for the failure mode which is locked
               once participants join.
             </p>

@@ -59,7 +59,7 @@ export default function JoinWithCodePage() {
                 disabled={isLoading}
                 className="text-center text-2xl font-mono tracking-wider"
               />
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-muted-foreground">
                 The code is 8 characters and not case sensitive
               </p>
             </div>
@@ -86,7 +86,7 @@ export default function JoinWithCodePage() {
           </form>
 
           <div className="mt-6 border-t pt-6">
-            <p className="text-sm text-gray-600 mb-3">Looking for public challenges?</p>
+            <p className="text-sm text-muted-foreground mb-3">Looking for public challenges?</p>
             <Button
               variant="outline"
               className="w-full"

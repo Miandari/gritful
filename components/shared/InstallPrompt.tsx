@@ -129,7 +129,7 @@ export function InstallPrompt() {
             </p>
 
             {platform === 'ios' && (
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Tap the{' '}
                 <Share className="inline-block h-3.5 w-3.5 -translate-y-px" />{' '}
                 Share button, then tap{' '}
@@ -142,12 +142,12 @@ export function InstallPrompt() {
 
             {platform === 'chromium' && (
               <>
-                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Get quick access from your home screen.
                 </p>
                 <button
                   onClick={installChromium}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-transform hover:scale-105 active:scale-95"
+                  className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-primary hover:text-primary-foreground"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Install
@@ -165,7 +165,7 @@ export function InstallPrompt() {
         </div>
         <button
           onClick={dismissPermanently}
-          className="mt-2 block w-full text-center text-[11px] text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+          className="mt-2 block w-full text-center text-sm text-muted-foreground hover:text-muted-foreground transition-colors"
         >
           Don't show again
         </button>

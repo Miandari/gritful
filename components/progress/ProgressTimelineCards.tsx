@@ -41,8 +41,8 @@ export function ProgressTimelineCards({
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <div className="rounded-lg bg-card p-4 sm:p-6 shadow">
-        <h3 className="text-base sm:text-lg font-semibold mb-4">Challenge Timeline</h3>
+      <div className="rounded-2xl border bg-card p-4 sm:p-6">
+        <h3 className="text-base sm:text-lg font-semibold mb-4">Dates</h3>
         <div className="space-y-3">
           <div className="flex justify-between gap-2 text-sm sm:text-base">
             <span className="text-muted-foreground shrink-0">Started</span>
@@ -73,8 +73,8 @@ export function ProgressTimelineCards({
         </div>
       </div>
 
-      <div className="rounded-lg bg-card p-4 sm:p-6 shadow">
-        <h3 className="text-base sm:text-lg font-semibold mb-4">Performance Metrics</h3>
+      <div className="rounded-2xl border bg-card p-4 sm:p-6">
+        <h3 className="text-base sm:text-lg font-semibold mb-4">In numbers</h3>
         <div className="space-y-3">
           <div className="flex justify-between gap-2 text-sm sm:text-base">
             <span className="text-muted-foreground shrink-0">Perfect Weeks</span>

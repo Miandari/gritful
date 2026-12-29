@@ -52,7 +52,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
   // Handle error states
   if (!result.success || !result.challenge) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-[calc(100vh-8rem)] bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
@@ -89,7 +89,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
   const isOngoing = !challenge.ends_at;
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-[calc(100vh-8rem)] bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className="text-center mb-6">
@@ -195,8 +195,8 @@ export default async function InvitePage({ params }: InvitePageProps) {
             {isAlreadyMember ? (
               // Already a member
               <div className="text-center space-y-4">
-                <div className="mx-auto w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                  <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
+                <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <CheckCircle2 className="w-6 h-6 text-primary" />
                 </div>
                 <div>
                   <p className="font-medium">You&apos;re already in this challenge!</p>
@@ -211,8 +211,8 @@ export default async function InvitePage({ params }: InvitePageProps) {
             ) : hasPendingRequest ? (
               // Has pending request
               <div className="text-center space-y-4">
-                <div className="mx-auto w-12 h-12 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
-                  <Clock className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
+                <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+                  <Clock className="w-6 h-6 text-muted-foreground" />
                 </div>
                 <div>
                   <p className="font-medium">Request Pending</p>

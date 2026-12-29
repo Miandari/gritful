@@ -1,7 +1,7 @@
 'use client';
 
 import { AchievementBadge } from './AchievementBadge';
-import type { AchievementWithProgress, AchievementCategory } from '@/lib/achievements/types';
+import type { AchievementWithProgress } from '@/lib/achievements/types';
 
 interface AchievementGridProps {
   achievements: AchievementWithProgress[];
@@ -29,7 +29,7 @@ export function AchievementGrid({
       {/* Earned Section */}
       {earned.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-foreground mb-3">
+          <h3 className="mb-3 text-lg">
             Earned ({earned.length})
           </h3>
           <div className="flex flex-wrap gap-4">
@@ -38,8 +38,7 @@ export function AchievementGrid({
                 key={achievement.id}
                 name={achievement.name}
                 description={achievement.description}
-                icon={achievement.icon}
-                category={achievement.category}
+                value={achievement.trigger_value}
                 earned={true}
                 size={size}
                 onClick={onAchievementClick ? () => onAchievementClick(achievement) : undefined}
@@ -52,8 +51,8 @@ export function AchievementGrid({
       {/* In Progress Section */}
       {showProgress && inProgress.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-foreground mb-3">
-            In Progress ({inProgress.length})
+          <h3 className="mb-3 text-lg">
+            On the way ({inProgress.length})
           </h3>
           <div className="flex flex-wrap gap-4">
             {inProgress.map(achievement => (
@@ -61,8 +60,7 @@ export function AchievementGrid({
                 key={achievement.id}
                 name={achievement.name}
                 description={achievement.description}
-                icon={achievement.icon}
-                category={achievement.category}
+                value={achievement.trigger_value}
                 earned={false}
                 progress={achievement.progress}
                 size={size}
@@ -76,8 +74,8 @@ export function AchievementGrid({
       {/* Locked Section */}
       {showProgress && visibleLocked.length > 0 && (
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground mb-3">
-            Locked ({visibleLocked.length})
+          <h3 className="mb-3 text-lg text-muted-foreground">
+            Still to come ({visibleLocked.length})
           </h3>
           <div className="flex flex-wrap gap-4">
             {visibleLocked.map(achievement => (
@@ -85,8 +83,7 @@ export function AchievementGrid({
                 key={achievement.id}
                 name={achievement.name}
                 description={achievement.description}
-                icon={achievement.icon}
-                category={achievement.category}
+                value={achievement.trigger_value}
                 earned={false}
                 size={size}
                 onClick={onAchievementClick ? () => onAchievementClick(achievement) : undefined}
@@ -106,7 +103,7 @@ export function AchievementGrid({
       {/* All earned message */}
       {earned.length === achievements.length && achievements.length > 0 && (
         <div className="text-center py-4 text-sm text-muted-foreground">
-          You&apos;ve earned all achievements in this challenge!
+          You have earned them all.
         </div>
       )}
     </div>
@@ -144,8 +141,7 @@ export function CompactAchievementGrid({
           key={achievement.id}
           name={achievement.name}
           description={achievement.description}
-          icon={achievement.icon}
-          category={achievement.category}
+          value={achievement.trigger_value}
           earned={true}
           size={size}
           showName={false}
@@ -155,7 +151,7 @@ export function CompactAchievementGrid({
       {remainingCount > 0 && (
         <button
           onClick={onViewAll}
-          className="w-12 h-12 rounded-full bg-muted border-2 border-muted-foreground/20 flex items-center justify-center text-sm font-medium text-muted-foreground hover:bg-muted/80 transition-colors"
+          className="flex size-12 items-center justify-center rounded-full border text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
         >
           +{remainingCount}
         </button>

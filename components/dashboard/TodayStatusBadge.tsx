@@ -18,9 +18,9 @@ export function TodayStatusBadge({ recentEntries }: TodayStatusBadgeProps) {
   );
 
   return todayEntry?.is_completed ? (
-    <span className="text-green-600">Done</span>
+    <span className="text-primary">Done</span>
   ) : (
-    <span className="text-amber-600">Pending</span>
+    <span className="text-muted-foreground">Pending</span>
   );
 }
 

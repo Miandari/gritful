@@ -217,8 +217,8 @@ export default async function JoinChallengePage({
               </div>
 
               {status === 'upcoming' && (
-                <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-4">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                <div className="rounded-lg bg-muted p-4">
+                  <p className="text-sm text-foreground">
                     This challenge has not started yet. Tracking will begin on{' '}
                     {format(parseLocalDate(challenge.starts_at), 'MMMM d, yyyy')}.
                   </p>
@@ -226,16 +226,16 @@ export default async function JoinChallengePage({
               )}
 
               {status === 'ended' && (
-                <div className="rounded-lg bg-yellow-50 dark:bg-yellow-900/20 p-4">
-                  <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                <div className="rounded-lg bg-muted p-4">
+                  <p className="text-sm text-muted-foreground">
                     This challenge has already ended and cannot be joined.
                   </p>
                 </div>
               )}
 
               {status === 'active' && (
-                <div className="rounded-lg bg-blue-50 dark:bg-blue-900/20 p-4">
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                <div className="rounded-lg bg-muted p-4">
+                  <p className="text-sm text-foreground">
                     This challenge is currently in progress. You&apos;ll start
                     tracking from today.
                   </p>

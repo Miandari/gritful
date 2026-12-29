@@ -14,7 +14,6 @@ import { saveOnetimeTaskCompletion } from '@/app/actions/onetimeTasks';
 import { useRouter } from 'next/navigation';
 import { getUserTimezone } from '@/lib/utils/dates';
 import toast from 'react-hot-toast';
-import { cn } from '@/lib/utils';
 import { FileUpload } from '@/components/ui/file-upload';
 import { DurationInput } from './DurationInput';
 import Link from 'next/link';
@@ -61,13 +60,13 @@ export function OnetimeTaskInput({
   // For completed tasks, just show the summary
   if (isCompleted) {
     return (
-      <Card className="p-4 bg-muted/30 border-green-500/20">
-        <div className="flex items-center justify-between">
+      <Card className="p-4 bg-muted/30 border-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <CheckCircle2 className="h-5 w-5 text-primary" />
             <a
               href={`/challenges/${challengeId}`}
-              className="font-medium text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 hover:underline underline-offset-2 transition-colors cursor-pointer flex items-center gap-1 group"
+              className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2 cursor-pointer flex items-center gap-1 group"
             >
               {task.name}
               <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -120,7 +119,7 @@ export function OnetimeTaskInput({
   if (task.type === 'boolean') {
     return (
       <Card className="p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <Checkbox
               id={task.id}

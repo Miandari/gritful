@@ -1,7 +1,6 @@
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Infinity, Target, Trophy, TrendingUp, Calendar } from 'lucide-react';
+import { Stats } from '@/components/shared/Stats';
 import { parseLocalDate, getLocalDateFromISO } from '@/lib/utils/dates';
 
 interface ProgressStatsSectionProps {
@@ -13,6 +12,7 @@ interface ProgressStatsSectionProps {
   longestStreak: number;
   totalPoints: number;
   onetimePoints: number;
+  bonusPoints: number;
   rank?: number;
   totalParticipants?: number;
 }
@@ -26,6 +26,7 @@ export function ProgressStatsSection({
   longestStreak,
   totalPoints,
   onetimePoints,
+  bonusPoints,
   rank,
   totalParticipants,
 }: ProgressStatsSectionProps) {
@@ -43,43 +44,23 @@ export function ProgressStatsSection({
     : Math.min(totalDays, durationDays || 0);
 
   const completionRate = maxDays > 0 ? Math.round((myCompletedDays / maxDays) * 100) : 0;
-  const daysLeft = isOngoing ? null : Math.max(0, (durationDays || 0) - maxDays);
-  const remainingDays = maxDays - myCompletedDays;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-      {rank !== undefined && totalParticipants !== undefined && (
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-sm text-gray-600 dark:text-gray-400">Your Rank</div>
-            <div className="text-2xl font-bold">#{rank}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-500">of {totalParticipants}</div>
-          </CardContent>
-        </Card>
-      )}
-      <Card>
-        <CardContent className="p-4">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Total Points</div>
-          <div className="text-2xl font-bold">{totalPoints}</div>
-          {onetimePoints > 0 && (
-            <div className="text-xs text-gray-500 dark:text-gray-500">{onetimePoints} from one-time</div>
-          )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="p-4">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Current Streak</div>
-          <div className="text-2xl font-bold">{currentStreak}</div>
-          <div className="text-xs text-gray-500 dark:text-gray-500">days in a row</div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="p-4">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Completion</div>
-          <div className="text-2xl font-bold">{completionRate}%</div>
-          <div className="text-xs text-gray-500 dark:text-gray-500">{myCompletedDays}/{maxDays} days</div>
-        </CardContent>
-      </Card>
+    <div className="mb-8">
+      <Stats
+        items={[
+          ...(rank !== undefined && totalParticipants !== undefined
+            ? [{ label: 'Place', value: rank, note: `of ${totalParticipants}` }]
+            : []),
+          {
+            label: 'Points',
+            value: totalPoints.toLocaleString(),
+            note: `${bonusPoints} bonus${onetimePoints > 0 ? `, ${onetimePoints} one-time` : ''}`,
+          },
+          { label: 'Days in a row', value: currentStreak, note: `longest ${longestStreak}` },
+          { label: 'Days done', value: `${completionRate}%`, note: `${myCompletedDays} of ${maxDays}` },
+        ]}
+      />
     </div>
   );
 }

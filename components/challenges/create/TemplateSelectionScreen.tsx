@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Sparkles } from 'lucide-react';
 import { ChallengeTemplate, challengeTemplates, templateCategories } from '@/lib/templates/challengeTemplates';
 import { TemplateCard } from './TemplateCard';
 import {
@@ -29,56 +28,13 @@ export function TemplateSelectionScreen({ onSelectTemplate }: TemplateSelectionS
 
   return (
     <div className="space-y-8">
-      {/* Choose Method */}
-      <div>
-        <h2 className="text-xl font-semibold mb-4">Choose how to create</h2>
-        <div className="grid md:grid-cols-2 gap-4">
-          <Card
-            className="cursor-pointer hover:border-green-500 dark:hover:border-green-500 transition-all duration-200 hover:shadow-lg group"
-            onClick={() => onSelectTemplate(null)}
-          >
-            <CardContent className="p-6">
-              <div className="flex flex-col items-center text-center space-y-3">
-                <div className="p-4 rounded-full bg-gray-100 dark:bg-gray-800 group-hover:bg-green-100 dark:group-hover:bg-green-900/30 transition-colors">
-                  <FileText className="h-8 w-8 text-gray-600 dark:text-gray-400 group-hover:text-green-600 dark:group-hover:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-lg">Start from Scratch</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Create a custom challenge with your own tasks
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-green-500 dark:border-green-500 shadow-lg">
-            <CardContent className="p-6">
-              <div className="flex flex-col items-center text-center space-y-3">
-                <div className="p-4 rounded-full bg-green-100 dark:bg-green-900/30">
-                  <Sparkles className="h-8 w-8 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-lg">Use a Template</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Quick start with pre-configured challenges
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button onClick={() => onSelectTemplate(null)}>Start from scratch</Button>
+        <span className="text-muted-foreground">or change one of these to fit</span>
       </div>
 
       {/* Template Gallery */}
       <div>
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-2">Browse Popular Templates</h2>
-          <p className="text-sm text-muted-foreground">
-            Choose a template and customize it to fit your needs
-          </p>
-        </div>
-
         {/* Category Filter */}
         <div className="flex flex-wrap gap-2 mb-6">
           {templateCategories.map((category) => (
@@ -87,7 +43,6 @@ export function TemplateSelectionScreen({ onSelectTemplate }: TemplateSelectionS
               variant={selectedCategory === category.id ? 'default' : 'outline'}
               size="sm"
               onClick={() => setSelectedCategory(category.id)}
-              className={selectedCategory === category.id ? 'bg-green-600 dark:bg-green-600 hover:bg-green-700' : ''}
             >
               {category.name}
             </Button>

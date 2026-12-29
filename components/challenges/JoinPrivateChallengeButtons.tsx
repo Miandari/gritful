@@ -69,7 +69,7 @@ export default function JoinPrivateChallengeButtons({
         </Button>
       </div>
       {error && (
-        <p className="text-xs text-red-600 mt-1">{error}</p>
+        <p className="text-xs text-destructive mt-1">{error}</p>
       )}
       <EnterCodeModal
         isOpen={isCodeModalOpen}

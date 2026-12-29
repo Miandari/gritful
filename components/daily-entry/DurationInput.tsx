@@ -60,7 +60,7 @@ export function DurationInput({ value, onChange, disabled, compact, pointsBadge 
               onChange={updateHours}
               placeholder="0"
               disabled={disabled}
-              className="w-14 text-right"
+              className="w-14 px-2 text-center"
             />
             <span className="text-xs text-muted-foreground">h</span>
           </div>
@@ -73,7 +73,7 @@ export function DurationInput({ value, onChange, disabled, compact, pointsBadge 
               onChange={updateMinutes}
               placeholder="0"
               disabled={disabled}
-              className="w-14 text-right"
+              className="w-14 px-2 text-center"
             />
             <span className="text-xs text-muted-foreground">m</span>
           </div>
@@ -84,7 +84,7 @@ export function DurationInput({ value, onChange, disabled, compact, pointsBadge 
             <Button
               key={inc.label}
               type="button"
-              variant="outline"
+              variant="secondary"
               size="sm"
               disabled={disabled}
               onClick={() => addMinutes(inc.minutes)}
@@ -145,10 +145,10 @@ export function DurationInput({ value, onChange, disabled, compact, pointsBadge 
           <Button
             key={inc.label}
             type="button"
-            variant="outline"
+            variant="secondary"
             disabled={disabled}
             onClick={() => addMinutes(inc.minutes)}
-            className="h-11 flex-1 text-base font-medium"
+            className="h-11 min-w-0 flex-1 px-2"
           >
             {inc.label}
           </Button>

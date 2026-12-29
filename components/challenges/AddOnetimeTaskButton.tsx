@@ -78,7 +78,7 @@ export function AddTaskButton({ challengeId, challengeEndDate }: AddTaskButtonPr
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white">
+        <Button size="sm">
           <Plus className="mr-2 h-4 w-4" />
           Add Task
         </Button>

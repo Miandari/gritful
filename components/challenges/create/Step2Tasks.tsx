@@ -61,17 +61,17 @@ function SortableTaskCard({ metric, onEdit, onDelete }: SortableTaskCardProps) {
       <CardContent className="flex items-center justify-between p-4">
         <div className="flex items-center gap-3">
           <button {...attributes} {...listeners} className="cursor-grab">
-            <GripVertical className="h-5 w-5 text-gray-400" />
+            <GripVertical className="h-5 w-5 text-muted-foreground" />
           </button>
           <div>
             <div className="flex items-center gap-2">
               <span className="font-medium">{metric.name}</span>
               <Badge variant="secondary">{getTypeLabel(metric.type)}</Badge>
               {metric.required && <Badge variant="outline">Required</Badge>}
-              <Badge variant="default" className="bg-blue-600">{metric.points || 1} pts</Badge>
+              <Badge variant="outline">{metric.points || 1} pts</Badge>
             </div>
             {metric.config?.units && (
-              <span className="text-sm text-gray-500">Units: {metric.config.units}</span>
+              <span className="text-sm text-muted-foreground">Units: {metric.config.units}</span>
             )}
           </div>
         </div>
@@ -160,7 +160,7 @@ export function Step2Tasks({ onNext, onPrev }: Step2TasksProps) {
     <div>
       <div className="mb-6">
         <h2 className="text-lg font-semibold">Define Your Tasks</h2>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           Add the things you want to track in this challenge
         </p>
       </div>
@@ -168,7 +168,7 @@ export function Step2Tasks({ onNext, onPrev }: Step2TasksProps) {
       {metrics.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
-            <p className="mb-4 text-gray-600">No tasks added yet</p>
+            <p className="mb-4 text-muted-foreground">No tasks added yet</p>
             <Button onClick={handleAddMetric}>
               <Plus className="mr-2 h-4 w-4" />
               Add Your First Task

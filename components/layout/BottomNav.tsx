@@ -57,21 +57,22 @@ export function BottomNav({ unreadCount }: BottomNavProps) {
           return (
             <Link
               key={tab.key}
+              aria-current={isActive ? 'page' : undefined}
               href={tab.href}
               className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 transition-transform active:scale-95 ${
-                isActive ? 'text-primary' : 'text-muted-foreground'
+                isActive ? 'font-medium text-foreground' : 'text-muted-foreground'
               }`}
               style={{ touchAction: 'manipulation' }}
             >
               <span className="relative">
                 <Icon className="h-5 w-5" />
                 {tab.key === 'notifications' && unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-medium text-white">
+                  <span className="absolute -top-2 left-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
               </span>
-              <span className="text-[10px] font-medium">{tab.label}</span>
+              <span className="text-xs">{tab.label}</span>
             </Link>
           );
         })}

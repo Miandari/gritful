@@ -5,80 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Gritful - Offline</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { color-scheme: light dark; --bg: #f6f6f7; --text: #1e1c1f; --quiet: #54515a; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0d0d10; --text: #f7f6f9; --quiet: #c6c4ce; } }
     body {
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: linear-gradient(to bottom, #0A0A0B 0%, #0F1419 100%);
-      color: #FFFFFF;
+      margin: 0;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    }
-    .container {
+      display: grid;
+      place-items: center;
       text-align: center;
-      padding: 2rem;
-      max-width: 400px;
+      background: var(--bg);
+      color: var(--text);
+      font: 1rem/1.6 system-ui, sans-serif;
     }
-    .icon {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 1.5rem;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .icon svg {
-      width: 32px;
-      height: 32px;
-      stroke: #9CA3AF;
-    }
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 600;
-      margin-bottom: 0.75rem;
-    }
-    p {
-      color: #9CA3AF;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      margin-bottom: 2rem;
-    }
+    main { max-width: 380px; padding: 2rem; }
+    h1 { font: 600 1.9rem/1.2 Georgia, serif; margin: 0; }
+    p { color: var(--quiet); margin: 0.75rem 0 1.5rem; }
     button {
-      background: #00FF88;
-      color: #0A0A0B;
-      border: none;
-      padding: 0.75rem 2rem;
-      border-radius: 0.75rem;
-      font-size: 0.95rem;
-      font-weight: 600;
+      background: var(--text);
+      color: var(--bg);
+      border: 0;
+      border-radius: 999px;
+      padding: 0.7rem 1.4rem;
+      font: inherit;
+      font-weight: 500;
       cursor: pointer;
-      font-family: inherit;
-      transition: transform 0.15s ease;
-    }
-    button:hover { transform: scale(1.05); }
-    button:active { transform: scale(0.98); }
-    .brand {
-      margin-top: 3rem;
-      font-size: 0.8rem;
-      color: #4B5563;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="icon">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-      </svg>
-    </div>
+  <main>
     <h1>You are offline</h1>
-    <p>Gritful needs an internet connection to load your challenges and entries. Please reconnect and try again.</p>
-    <button onclick="window.location.reload()">Try Again</button>
-    <div class="brand">Gritful</div>
-  </div>
+    <p>Gritful needs an internet connection to load your challenges. Connect again and try once more.</p>
+    <button onclick="window.location.reload()">Try again</button>
+  </main>
 </body>
 </html>

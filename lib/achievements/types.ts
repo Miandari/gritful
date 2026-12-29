@@ -64,19 +64,3 @@ export interface AchievementWithProgress extends Achievement {
     target: number;
   };
 }
-
-// Category colors for UI
-export const CATEGORY_COLORS: Record<AchievementCategory, { bg: string; border: string; text: string }> = {
-  streak: { bg: 'bg-orange-500', border: 'border-orange-600', text: 'text-orange-500' },
-  points: { bg: 'bg-yellow-500', border: 'border-yellow-600', text: 'text-yellow-500' },
-  completion: { bg: 'bg-green-500', border: 'border-green-600', text: 'text-green-500' },
-  consistency: { bg: 'bg-blue-500', border: 'border-blue-600', text: 'text-blue-500' },
-  custom: { bg: 'bg-purple-500', border: 'border-purple-600', text: 'text-purple-500' },
-};
-
-// Available icons for custom achievements
-export const ACHIEVEMENT_ICONS = [
-  '🏅', '🎖️', '🥇', '🥈', '🥉', '⭐', '🌟', '✨',
-  '💪', '🎯', '🚀', '🔥', '💎', '👑', '🏆', '🎉',
-  '💯', '⚡', '🌈', '🎪', '🎨', '📚', '💡', '🔮',
-];

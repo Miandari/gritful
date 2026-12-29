@@ -18,7 +18,7 @@ export function PeriodBadge({ period, completedAt, frequency }: PeriodBadgeProps
     return (
       <Badge
         variant="outline"
-        className="bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30"
+        className="bg-primary/10 text-primary border-primary"
       >
         <CheckCircle2 className="mr-1 h-3 w-3" />
         Completed {format(completedDate, 'EEE, MMM d')}
@@ -34,7 +34,7 @@ export function PeriodBadge({ period, completedAt, frequency }: PeriodBadgeProps
     return (
       <Badge
         variant="outline"
-        className="bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/30"
+        className="bg-destructive/10 text-destructive border-destructive"
       >
         <AlertTriangle className="mr-1 h-3 w-3" />
         Missed
@@ -47,7 +47,7 @@ export function PeriodBadge({ period, completedAt, frequency }: PeriodBadgeProps
     return (
       <Badge
         variant="outline"
-        className="bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30"
+        className="bg-muted text-muted-foreground border-border"
       >
         <AlertTriangle className="mr-1 h-3 w-3" />
         {text}
@@ -60,7 +60,7 @@ export function PeriodBadge({ period, completedAt, frequency }: PeriodBadgeProps
     return (
       <Badge
         variant="outline"
-        className="bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30"
+        className="bg-muted text-muted-foreground border-border"
       >
         <Clock className="mr-1 h-3 w-3" />
         {text}

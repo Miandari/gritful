@@ -2,12 +2,9 @@
 
 import { useState } from 'react';
 import { type ActivityFeedItem, getActivityFeed } from '@/app/actions/activityFeed';
-import { EntryLogCard } from './cards/EntryLogCard';
+import { FeedItem } from './FeedItem';
 import { FeedComposer } from './FeedComposer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SocialPostCard } from './cards/SocialPostCard';
-import { MilestoneCard } from './cards/MilestoneCard';
-import { AchievementCard } from './cards/AchievementCard';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
@@ -60,60 +57,6 @@ export function ActivityFeed({
     }
   };
 
-  const renderActivityCard = (activity: ActivityFeedItem) => {
-    const key = activity.id;
-
-    switch (activity.activity_type) {
-      case 'entry_log':
-        return (
-          <EntryLogCard
-            key={key}
-            activity={activity}
-            currentUserId={currentUserId}
-          />
-        );
-
-      case 'social_post':
-        return (
-          <SocialPostCard
-            key={key}
-            activity={activity}
-            currentUserId={currentUserId}
-          />
-        );
-
-      case 'streak_milestone':
-        return (
-          <MilestoneCard
-            key={key}
-            activity={activity}
-            currentUserId={currentUserId}
-          />
-        );
-
-      case 'join_challenge':
-        return (
-          <SocialPostCard
-            key={key}
-            activity={activity}
-            currentUserId={currentUserId}
-          />
-        );
-
-      case 'achievement_earned':
-        return (
-          <AchievementCard
-            key={key}
-            activity={activity}
-            currentUserId={currentUserId}
-          />
-        );
-
-      default:
-        return null;
-    }
-  };
-
   return (
     <div className="space-y-4">
       {/* Compose box: the cheapest, highest-value social action */}
@@ -144,7 +87,11 @@ export function ActivityFeed({
       )}
 
       {/* Activity items */}
-      {activities.map((activity) => renderActivityCard(activity))}
+      <div>
+        {activities.map((activity) => (
+          <FeedItem key={activity.id} activity={activity} currentUserId={currentUserId} />
+        ))}
+      </div>
 
       {/* Load more button */}
       {hasMore && (
@@ -160,18 +107,12 @@ export function ActivityFeed({
                 Loading...
               </>
             ) : (
-              'Load More'
+              'Show more'
             )}
           </Button>
         </div>
       )}
 
-      {/* End of feed message */}
-      {!hasMore && activities.length > 0 && (
-        <div className="text-center py-8 text-sm text-muted-foreground">
-          You've reached the beginning of the feed
-        </div>
-      )}
     </div>
   );
 }

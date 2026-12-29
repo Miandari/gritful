@@ -80,8 +80,8 @@ export function BrowseChallengeCard({ challenge, currentUserId }: BrowseChalleng
     <Link href={`/challenges/${challenge.id}`}>
       <Card
         className={cn(
-          "relative overflow-hidden h-full transition-shadow hover:shadow-lg",
-          status.isGrace && "border-2 border-amber-400 bg-amber-50/30 dark:bg-amber-950/20"
+          "relative overflow-hidden h-full",
+          status.isGrace && "border-2 border-border bg-muted"
         )}
       >
         {isCreator && <CreatorRibbon />}
@@ -100,7 +100,7 @@ export function BrowseChallengeCard({ challenge, currentUserId }: BrowseChalleng
               variant={status.variant}
               className={cn(
                 "shrink-0",
-                status.isGrace && "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-600 flex items-center gap-1"
+                status.isGrace && "bg-muted text-muted-foreground border-border flex items-center gap-1"
               )}
             >
               {status.isGrace && <Clock className="h-3 w-3" />}
@@ -151,7 +151,7 @@ export function BrowseChallengeCard({ challenge, currentUserId }: BrowseChalleng
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                   <div
-                    className="h-full bg-blue-600 transition-all"
+                    className="h-full bg-foreground transition-all"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -185,7 +185,7 @@ export function BrowseChallengeCard({ challenge, currentUserId }: BrowseChalleng
               )}
               {challenge.metrics?.length > 0 && (
                 <Badge variant="secondary" className="text-xs">
-                  {challenge.metrics.length} metrics
+                  {challenge.metrics.length} tasks
                 </Badge>
               )}
               {challenge.isParticipating && (

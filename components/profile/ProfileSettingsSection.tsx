@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { updatePreferences } from '@/app/actions/profile';
 import toast from 'react-hot-toast';
-import { Mail, Bell, Shield, Palette } from 'lucide-react';
+import { Mail, Bell, Shield } from 'lucide-react';
 import { PushNotificationManager } from '@/components/shared/PushNotificationManager';
 
 interface ProfileSettingsSectionProps {
@@ -84,7 +84,8 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
         <CardContent className="space-y-6">
           <PushNotificationManager onSubscriptionChange={setPushSubscribed} />
 
-          <div className="border-t pt-4 space-y-4" style={{ opacity: pushSubscribed ? 1 : 0.4, pointerEvents: pushSubscribed ? 'auto' : 'none' }}>
+          {pushSubscribed && (
+          <div className="border-t pt-4 space-y-4">
             <p className="text-sm text-muted-foreground">Choose what to receive:</p>
 
             {/* Reminders */}
@@ -104,7 +105,7 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
                 />
               </div>
               {settings.push_reminders && (
-                <div className="ml-0 pl-0 flex items-center gap-3 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <Label htmlFor="reminder_time" className="text-muted-foreground whitespace-nowrap">
                     Remind me at
                   </Label>
@@ -119,7 +120,7 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
                         toast.error('Failed to update reminder time');
                       }
                     }}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                    className="h-11 rounded-xl border border-input bg-card px-3"
                   >
                     {Array.from({ length: 96 }, (_, i) => {
                       const h = Math.floor(i / 4).toString().padStart(2, '0');
@@ -185,6 +186,7 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
               />
             </div>
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -200,8 +202,8 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 p-3 text-sm">
-            <p className="text-blue-900 dark:text-blue-100">
+          <div className="rounded-lg bg-muted p-3 text-sm">
+            <p className="text-foreground">
               <strong>Email preferences:</strong> Most email types are OFF by default. You can opt-in to receive daily reminders, join requests, or weekly summaries. Challenge updates are enabled by default to keep you informed.
             </p>
           </div>
@@ -221,7 +223,8 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
               disabled={isSaving === 'email_notifications_enabled'}
             />
           </div>
-          <div className="space-y-4 transition-opacity" style={{ opacity: settings.email_notifications_enabled ? 1 : 0.5 }}>
+          {settings.email_notifications_enabled && (
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <Label htmlFor="email_daily_reminder">Daily Reminder</Label>
@@ -251,6 +254,7 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
               <Switch id="email_weekly_summary" checked={settings.email_weekly_summary} onCheckedChange={(checked) => handleToggle('email_weekly_summary', checked)} disabled={!settings.email_notifications_enabled || isSaving === 'email_weekly_summary'} />
             </div>
           </div>
+          )}
         </CardContent>
       </Card>
 
@@ -283,36 +287,6 @@ export default function ProfileSettingsSection({ preferences }: ProfileSettingsS
           </div>
         </CardContent>
       </Card>
-
-      {/* Display Preferences Card - Placeholder for future */}
-      <Card className="opacity-50">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Palette className="h-5 w-5 text-muted-foreground" />
-            <div>
-              <CardTitle>Display Preferences</CardTitle>
-              <CardDescription>Theme and display settings (Coming Soon)</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Theme customization and display preferences will be available in a future update.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Expandable Section Placeholder */}
-      {/*
-        This section structure makes it easy to add new preference categories.
-        Simply copy a Card block and add new preference toggles.
-
-        Example future sections:
-        - Security Settings (2FA, password change)
-        - Connected Accounts (OAuth integrations)
-        - Data & Privacy (export data, delete account)
-        - Advanced Settings (API keys, webhooks)
-      */}
     </div>
   );
 }

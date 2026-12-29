@@ -38,7 +38,7 @@ const runWhenIdle = (fn: () => void) => {
 
 export function Navigation() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const router = useRouter();
   const supabase = createClient();
   const [unreadCount, setUnreadCount] = useState(0);
@@ -237,15 +237,16 @@ export function Navigation() {
             <Link href="/dashboard" aria-label="Gritful, home">
               <Logo />
             </Link>
-            <div className="hidden space-x-4 md:flex">
+            <div className="hidden gap-6 md:flex">
               {navItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                  className={`flex h-16 items-center border-b-2 pt-0.5 transition-colors ${
                     pathname === item.href
-                      ? 'bg-accent text-accent-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                      ? 'border-primary font-medium'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   {item.label}
@@ -254,28 +255,27 @@ export function Navigation() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            {user ? (
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ThemeToggle />
+            {/* Nothing until we know who this is, so nobody sees the wrong buttons flash by */}
+            {loading ? null : user ? (
               <>
-                {/* Theme Toggle */}
-                <ThemeToggle />
-
                 {/* Notifications Bell */}
-                <Link href="/notifications" className="relative hidden md:block">
-                  <Button variant="ghost" size="icon" className="relative">
-                    <Bell className="h-5 w-5" />
+                <Button asChild variant="ghost" size="icon" className="relative hidden md:inline-flex">
+                  <Link href="/notifications" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : 'Notifications'}>
+                    <Bell className="size-5" />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-xs font-medium text-white">
+                      <span className="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-medium text-primary-foreground">
                         {unreadCount > 9 ? '9+' : unreadCount}
                       </span>
                     )}
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
 
                 {/* User Menu */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Button variant="ghost" size="icon" aria-label="Account">
                       <Avatar>
                         <AvatarImage
                           src={profile?.avatar_url || undefined}

@@ -20,7 +20,7 @@ export function DeadlineBadge({ deadline, completedAt, className }: DeadlineBadg
       day: 'numeric',
     });
     return (
-      <Badge variant="outline" className={cn('text-green-600 border-green-600/30', className)}>
+      <Badge variant="outline" className={cn('text-primary border-primary', className)}>
         <CheckCircle2 className="h-3 w-3 mr-1" />
         Completed {formattedDate}
       </Badge>
@@ -39,21 +39,21 @@ export function DeadlineBadge({ deadline, completedAt, className }: DeadlineBadg
   const status = getDeadlineStatus(deadline);
   const text = getDeadlineText(deadline);
 
-  const statusConfig: Record<DeadlineStatus, { variant: 'destructive' | 'warning' | 'secondary' | 'outline'; icon: typeof Clock; className: string }> = {
+  const statusConfig: Record<DeadlineStatus, { variant: 'destructive' | 'outline' | 'secondary' | 'outline'; icon: typeof Clock; className: string }> = {
     overdue: {
       variant: 'destructive',
       icon: AlertTriangle,
       className: '',
     },
     due_today: {
-      variant: 'warning',
+      variant: 'outline',
       icon: AlertTriangle,
-      className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/30 dark:text-yellow-400',
+      className: 'bg-muted text-muted-foreground border-border',
     },
     due_soon: {
-      variant: 'warning',
+      variant: 'outline',
       icon: Clock,
-      className: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/30 dark:text-yellow-400',
+      className: 'bg-muted text-muted-foreground border-border',
     },
     upcoming: {
       variant: 'secondary',

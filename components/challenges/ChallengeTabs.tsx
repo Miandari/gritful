@@ -1,148 +1,80 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Badge } from '@/components/ui/badge'
-import { BarChart3, Calendar, MessageSquare, Activity, Trophy } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
 
 interface ChallengeTabsProps {
   challengeId: string
-  participantCount?: number
   unreadCount?: number
   unreadActivityCount?: number
   isParticipant: boolean
   children?: React.ReactNode
 }
 
-type TabValue = 'overview' | 'progress' | 'feed' | 'updates' | 'entries' | 'achievements' | 'participants'
+const TABS = [
+  { path: '', label: 'Overview' },
+  { path: '/progress', label: 'Progress' },
+  { path: '/feed', label: 'Feed' },
+  { path: '/updates', label: 'Updates' },
+  { path: '/entries', label: 'Entries' },
+  { path: '/achievements', label: 'Achievements' },
+]
 
 export function ChallengeTabs({
   challengeId,
-  participantCount = 0,
   unreadCount = 0,
   unreadActivityCount = 0,
   isParticipant,
   children,
 }: ChallengeTabsProps) {
   const pathname = usePathname()
-  const router = useRouter()
+  const base = `/challenges/${challengeId}`
+  const counts: Record<string, number> = { '/feed': unreadActivityCount, '/updates': unreadCount }
 
-  // Determine active tab from pathname
-  const getActiveTab = (): TabValue => {
-    if (pathname.includes('/progress')) return 'progress'
-    if (pathname.includes('/feed')) return 'feed'
-    if (pathname.includes('/updates')) return 'updates'
-    if (pathname.includes('/entries')) return 'entries'
-    if (pathname.includes('/achievements')) return 'achievements'
-    // Members page renders inside the tab shell but has no trigger of its own;
-    // returning a distinct value keeps Overview from being wrongly highlighted.
-    if (pathname.includes('/participants')) return 'participants'
-    return 'overview'
-  }
-
-  const activeTab = getActiveTab()
-
-  const handleTabChange = (value: string) => {
-    const baseUrl = `/challenges/${challengeId}`
-
-    switch (value) {
-      case 'overview':
-        router.push(baseUrl)
-        break
-      case 'progress':
-        router.push(`${baseUrl}/progress`)
-        break
-      case 'feed':
-        router.push(`${baseUrl}/feed`)
-        break
-      case 'updates':
-        router.push(`${baseUrl}/updates`)
-        break
-      case 'entries':
-        router.push(`${baseUrl}/entries`)
-        break
-      case 'achievements':
-        router.push(`${baseUrl}/achievements`)
-        break
+  // On a phone the row scrolls sideways; keep the current page's word in sight.
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const current = row.current?.querySelector<HTMLElement>('[aria-current]')
+    if (row.current && current) {
+      row.current.scrollLeft = current.offsetLeft - (row.current.clientWidth - current.offsetWidth) / 2
     }
-  }
-
-  // Calculate grid columns based on visible tabs
-  // Participants: overview, progress, feed, updates, entries, achievements = 6
-  // Non-participants: overview only = 1
-  const gridCols = isParticipant ? 'grid-cols-6' : 'grid-cols-1'
+  }, [pathname])
 
   return (
-    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-      <TabsList className={`grid w-full ${gridCols} h-auto`}>
-        <TabsTrigger value="overview" className="flex-col sm:flex-row gap-1 px-2 py-2">
-          <BarChart3 className="h-4 w-4 sm:mr-2" />
-          <div className="flex items-center gap-1">
-            <span className="text-xs sm:text-sm">Overview</span>
-          </div>
-        </TabsTrigger>
-
-        {isParticipant && (
-          <TabsTrigger value="progress" className="flex-col sm:flex-row gap-1 px-2 py-2">
-            <Calendar className="h-4 w-4 sm:mr-2" />
-            <div className="flex items-center gap-1">
-              <span className="text-xs sm:text-sm">Progress</span>
-            </div>
-          </TabsTrigger>
-        )}
-
-        {isParticipant && (
-          <TabsTrigger value="feed" className="flex-col sm:flex-row gap-1 px-2 py-2 relative">
-            <Activity className="h-4 w-4 sm:mr-2" />
-            <div className="flex items-center gap-1">
-              <span className="text-xs sm:text-sm">Feed</span>
-              {unreadActivityCount > 0 && (
-                <Badge variant="destructive" className="text-xs">
-                  {unreadActivityCount}
-                </Badge>
-              )}
-            </div>
-          </TabsTrigger>
-        )}
-
-        {isParticipant && (
-          <TabsTrigger value="updates" className="flex-col sm:flex-row gap-1 px-2 py-2 relative">
-            <MessageSquare className="h-4 w-4 sm:mr-2" />
-            <div className="flex items-center gap-1">
-              <span className="text-xs sm:text-sm">Updates</span>
-              {unreadCount > 0 && (
-                <Badge variant="destructive" className="text-xs">
-                  {unreadCount}
-                </Badge>
-              )}
-            </div>
-          </TabsTrigger>
-        )}
-
-        {isParticipant && (
-          <TabsTrigger value="entries" className="flex-col sm:flex-row gap-1 px-2 py-2">
-            <Calendar className="h-4 w-4 sm:mr-2" />
-            <div className="flex items-center gap-1">
-              <span className="text-xs sm:text-sm">Entries</span>
-            </div>
-          </TabsTrigger>
-        )}
-
-        {isParticipant && (
-          <TabsTrigger value="achievements" className="flex-col sm:flex-row gap-1 px-2 py-2">
-            <Trophy className="h-4 w-4 sm:mr-2" />
-            <div className="flex items-center gap-1">
-              <span className="text-xs sm:text-sm hidden sm:inline">Achievements</span>
-              <span className="text-xs sm:hidden">Badges</span>
-            </div>
-          </TabsTrigger>
-        )}
-      </TabsList>
-
-      {/* Tab contents are rendered by page components */}
-      <div className="mt-6">
-        {children}
-      </div>
-    </Tabs>
+    <div>
+      {isParticipant && (
+        <nav
+          ref={row}
+          aria-label="Challenge"
+          className="relative -mx-4 flex gap-6 overflow-x-auto border-b px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+        >
+          {TABS.map(({ path, label }) => {
+            const isCurrent = pathname === base + path
+            const count = counts[path] || 0
+            return (
+              <Link
+                key={label}
+                href={base + path}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent transition-colors hover:text-foreground',
+                  isCurrent ? 'border-primary font-medium text-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {label}
+                {count > 0 && (
+                  <span className="text-sm text-primary tabular-nums" aria-label={`${count} new`}>
+                    {count}
+                  </span>
+                )}
+              </Link>
+            )
+          })}
+        </nav>
+      )}
+      <div className="mt-6">{children}</div>
+    </div>
   )
 }

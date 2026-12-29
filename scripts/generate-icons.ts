@@ -14,7 +14,7 @@ import { MARK, MARK_SMALL, type Mark } from '../lib/brand/logo';
 
 const ROOT = path.resolve(__dirname, '..');
 const LIGHT = { background: '#f6f6f7', ink: '#1e1c1f', accent: '#2e6b45' };
-const DARK = { background: '#0A0A0B', ink: '#f7f6f9', accent: '#86d3a0' };
+const DARK = { background: '#0d0d10', ink: '#f7f6f9', accent: '#86d3a0' };
 
 // iPhone screens in portrait, in physical pixels. app/layout.tsx lists the same sizes.
 const SCREENS = [

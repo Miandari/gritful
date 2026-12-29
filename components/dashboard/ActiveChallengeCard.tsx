@@ -80,9 +80,9 @@ export function ActiveChallengeCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-lg",
-        isGracePeriod && "border-2 border-amber-400 bg-amber-50/30 dark:bg-amber-950/20",
-        isUpcoming && "border-2 border-blue-400 bg-blue-50/30 dark:bg-blue-950/20"
+        "relative overflow-hidden",
+        isGracePeriod && "border-2 border-border bg-muted",
+        isUpcoming && "border-2 border-foreground bg-muted"
       )}
     >
       {isCreator && <CreatorRibbon showOngoing={isOngoing} />}
@@ -97,7 +97,7 @@ export function ActiveChallengeCard({
           {isUpcoming && (
             <Badge
               variant="outline"
-              className="ml-2 shrink-0 flex items-center gap-1 bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950 dark:text-blue-400 dark:border-blue-600"
+              className="ml-2 shrink-0 flex items-center gap-1 bg-muted text-foreground border-border"
             >
               <CalendarClock className="h-3 w-3" />
               {daysUntilStart === 1 ? 'Starts tomorrow' : `Starts in ${daysUntilStart}d`}
@@ -106,7 +106,7 @@ export function ActiveChallengeCard({
           {isGracePeriod && (
             <Badge
               variant="outline"
-              className="ml-2 shrink-0 flex items-center gap-1 bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-600"
+              className="ml-2 shrink-0 flex items-center gap-1 bg-muted text-muted-foreground border-border"
             >
               <Clock className="h-3 w-3" />
               {challengeState.daysRemainingInGrace}d grace
@@ -145,7 +145,7 @@ export function ActiveChallengeCard({
               </div>
               <div>
                 <div className="text-muted-foreground text-xs">Status</div>
-                <div className="font-semibold text-blue-600">Joined</div>
+                <div className="font-semibold text-foreground">Joined</div>
               </div>
             </div>
             <div className="pt-2">
@@ -168,7 +168,7 @@ export function ActiveChallengeCard({
             {!isOngoing && (
               <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className="h-full bg-blue-600 transition-all"
+                  className="h-full bg-foreground transition-all"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -188,9 +188,9 @@ export function ActiveChallengeCard({
                   {isGracePeriod ? (
                     <span className="text-muted-foreground">Ended</span>
                   ) : todayEntry?.is_completed ? (
-                    <span className="text-green-600">Done</span>
+                    <span className="text-primary">Done</span>
                   ) : (
-                    <span className="text-amber-600">Pending</span>
+                    <span className="text-muted-foreground">Pending</span>
                   )}
                 </div>
               </div>
@@ -220,7 +220,7 @@ export function ActiveChallengeCard({
               </Button>
               {!todayEntry?.is_completed && !isGracePeriod && (
                 <Button asChild size="sm" variant="outline" className="flex-1">
-                  <Link href="/dashboard/today">Track Today</Link>
+                  <Link href="/dashboard/today">Log today</Link>
                 </Button>
               )}
             </div>

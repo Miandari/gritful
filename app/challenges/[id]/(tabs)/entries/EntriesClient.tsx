@@ -1,11 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
-import { CheckCircle, XCircle, Clock } from 'lucide-react';
 import DailyEntryForm from '@/components/daily-entry/DailyEntryForm';
 import { DateSelector } from '@/components/challenges/DateSelector';
 import { parseLocalDate, getLocalDateFromISO } from '@/lib/utils/dates';
@@ -94,7 +92,7 @@ export default function EntriesClient({
     })();
 
   return (
-    <div className="grid md:grid-cols-[280px,1fr] gap-6">
+    <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-[19rem_1fr]">
       {/* Date Selector */}
       <div>
         <DateSelector
@@ -128,35 +126,17 @@ export default function EntriesClient({
           ) : (
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg">
-                    {format(parseLocalDate(selectedDate), 'EEEE, MMMM d, yyyy')}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <CardTitle>
+                    {format(parseLocalDate(selectedDate), 'EEEE, MMMM d')}
                   </CardTitle>
-                  <div className="flex items-center gap-2">
-                    {isToday && <Badge>Today</Badge>}
-                    {selectedEntry?.is_completed ? (
-                      <>
-                        {isLate && (
-                          <Badge variant="outline" className="bg-yellow-500/10 dark:bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border-yellow-500/30">
-                            <Clock className="mr-1 h-3 w-3" />
-                            Late
-                          </Badge>
-                        )}
-                        <Badge variant="outline" className="bg-green-500/10 dark:bg-green-500/20 text-green-700 dark:text-green-400 border-green-500/30">
-                          <CheckCircle className="mr-1 h-3 w-3" />
-                          Completed
-                        </Badge>
-                        <span className="font-bold text-lg">
-                          {(selectedEntry.points_earned || 0) + (selectedEntry.bonus_points || 0)} pts
-                        </span>
-                      </>
-                    ) : (
-                      <Badge variant="outline" className="bg-red-500/10 dark:bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/30">
-                        <XCircle className="mr-1 h-3 w-3" />
-                        Not Completed
-                      </Badge>
-                    )}
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {selectedEntry?.is_completed
+                      ? `${isLate ? 'Done, logged late' : 'Done'} \u00b7 ${(selectedEntry.points_earned || 0) + (selectedEntry.bonus_points || 0)} points`
+                      : isToday
+                        ? 'Still open'
+                        : 'Not done'}
+                  </p>
                 </div>
               </CardHeader>
               <CardContent>
@@ -175,7 +155,7 @@ export default function EntriesClient({
         ) : (
           <Card>
             <CardContent className="p-12 text-center text-muted-foreground">
-              Select a day from the list to view or edit your entry
+              Pick a day to see it
             </CardContent>
           </Card>
         )}

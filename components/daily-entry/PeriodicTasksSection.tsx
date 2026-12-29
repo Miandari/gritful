@@ -92,7 +92,7 @@ export function PeriodicTasksSection({
 
       {/* All tasks completed message */}
       {pendingTasks.length === 0 && completedTasks.length > 0 && (
-        <div className="flex items-center gap-2 text-green-600 dark:text-green-400 py-2">
+        <div className="flex items-center gap-2 text-primary py-2">
           <CheckCircle2 className="h-5 w-5" />
           <span className="text-sm font-medium">
             All {frequency} tasks complete for {currentPeriod.label}!

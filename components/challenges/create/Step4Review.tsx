@@ -85,7 +85,7 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Review Your Challenge</h2>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           Make sure everything looks good before creating
         </p>
       </div>
@@ -96,18 +96,18 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div>
-            <span className="text-sm font-medium text-gray-600">Name:</span>
+            <span className="text-sm font-medium text-muted-foreground">Name:</span>
             <p className="font-semibold">{formData.name}</p>
           </div>
           {formData.description && (
             <div>
-              <span className="text-sm font-medium text-gray-600">Description:</span>
+              <span className="text-sm font-medium text-muted-foreground">Description:</span>
               <p>{formData.description}</p>
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <span className="text-sm font-medium text-gray-600">Duration:</span>
+              <span className="text-sm font-medium text-muted-foreground">Duration:</span>
               {formData.is_ongoing ? (
                 <p className="flex items-center gap-1">
                   <Infinity className="h-4 w-4" />
@@ -118,13 +118,13 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
               )}
             </div>
             <div>
-              <span className="text-sm font-medium text-gray-600">Start Date:</span>
+              <span className="text-sm font-medium text-muted-foreground">Start Date:</span>
               <p>{formData.starts_at && format(parseLocalDate(formData.starts_at), 'MMM d, yyyy')}</p>
             </div>
           </div>
           {!formData.is_ongoing && (
             <div>
-              <span className="text-sm font-medium text-gray-600">End Date:</span>
+              <span className="text-sm font-medium text-muted-foreground">End Date:</span>
               <p>{calculateEndDate()}</p>
             </div>
           )}
@@ -141,13 +141,13 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
             {metrics.map((metric, index) => (
               <div key={metric.id} className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-500">{index + 1}.</span>
+                  <span className="text-sm text-muted-foreground">{index + 1}.</span>
                   <span className="font-medium">{metric.name}</span>
                   <Badge variant="secondary">{getTypeLabel(metric.type)}</Badge>
                   {metric.required && <Badge variant="outline">Required</Badge>}
                 </div>
                 {metric.config?.units && (
-                  <span className="text-sm text-gray-500">{metric.config.units}</span>
+                  <span className="text-sm text-muted-foreground">{metric.config.units}</span>
                 )}
               </div>
             ))}
@@ -161,24 +161,24 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex justify-between">
-            <span className="text-sm font-medium text-gray-600">Privacy:</span>
+            <span className="text-sm font-medium text-muted-foreground">Privacy:</span>
             <Badge variant={formData.is_public ? 'default' : 'secondary'}>
               {formData.is_public ? 'Public' : 'Private (Invite Only)'}
             </Badge>
           </div>
           <div className="flex justify-between">
-            <span className="text-sm font-medium text-gray-600">Failure Mode:</span>
+            <span className="text-sm font-medium text-muted-foreground">Failure Mode:</span>
             <span className="text-sm">{getFailureModeLabel(formData.failure_mode || 'flexible')}</span>
           </div>
           {formData.lock_entries_after_day && (
             <div className="flex justify-between">
-              <span className="text-sm font-medium text-gray-600">Entry Locking:</span>
+              <span className="text-sm font-medium text-muted-foreground">Entry Locking:</span>
               <Badge variant="outline">Enabled</Badge>
             </div>
           )}
           {formData.is_template && (
             <div className="flex justify-between">
-              <span className="text-sm font-medium text-gray-600">Template:</span>
+              <span className="text-sm font-medium text-muted-foreground">Template:</span>
               <Badge variant="outline">Save as Template</Badge>
             </div>
           )}
@@ -186,8 +186,8 @@ export function Step4Review({ onPrev }: Step4ReviewProps) {
       </Card>
 
       {!formData.is_public && (
-        <div className="rounded-lg bg-yellow-50 p-4">
-          <p className="text-sm text-yellow-900">
+        <div className="rounded-lg bg-muted p-4">
+          <p className="text-sm text-muted-foreground">
             <strong>Note:</strong> An invite code will be generated after creating this private
             challenge. Share it with people you want to join.
           </p>

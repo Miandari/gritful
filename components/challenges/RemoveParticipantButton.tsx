@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Loader2, UserMinus } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { removeParticipant } from '@/app/actions/participants';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -51,8 +51,7 @@ export default function RemoveParticipantButton({
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
-          <UserMinus className="mr-2 h-4 w-4" />
+        <Button variant="link" size="sm" className="px-0 font-normal text-muted-foreground">
           Remove
         </Button>
       </AlertDialogTrigger>
@@ -72,7 +71,7 @@ export default function RemoveParticipantButton({
               handleRemove();
             }}
             disabled={isRemoving}
-            className="bg-red-600 hover:bg-red-700"
+            variant="destructive"
           >
             {isRemoving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {isRemoving ? 'Removing...' : 'Remove Participant'}

@@ -121,11 +121,10 @@ export default function ShareChallengeButton({
       <Button
         variant="outline"
         size="sm"
-        className="w-full sm:w-auto"
         onClick={() => setOpen(true)}
       >
-        <Share2 className="h-4 w-4 sm:mr-2" />
-        <span className="sm:inline hidden">Share</span>
+        <Share2 className="h-4 w-4" />
+        Share
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -180,7 +179,7 @@ export default function ShareChallengeButton({
                     title="Copy link"
                   >
                     {copied ? (
-                      <Check className="h-4 w-4 text-green-600" />
+                      <Check className="h-4 w-4 text-primary" />
                     ) : (
                       <Copy className="h-4 w-4" />
                     )}
@@ -201,7 +200,7 @@ export default function ShareChallengeButton({
                   >
                     {copied ? (
                       <>
-                        <Check className="mr-2 h-4 w-4 text-green-600" />
+                        <Check className="mr-2 h-4 w-4 text-primary" />
                         Link Copied!
                       </>
                     ) : (
@@ -267,11 +266,11 @@ export function ShareIconButton({
   return (
     <button
       onClick={handleShare}
-      className="inline-flex items-center justify-center rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
       title="Share challenge"
     >
       {copied ? (
-        <Check className="h-4 w-4 text-green-600" />
+        <Check className="h-4 w-4 text-primary" />
       ) : (
         <Share2 className="h-4 w-4" />
       )}

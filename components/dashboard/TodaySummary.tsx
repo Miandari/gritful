@@ -1,7 +1,6 @@
 'use client';
 
 import { format } from 'date-fns';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { getDisplayStreak, parseLocalDate } from '@/lib/utils/dates';
 import { useToday } from '@/lib/hooks/useToday';
 
@@ -36,36 +35,13 @@ export function TodaySummary({ activeChallenges, recentEntriesMap }: TodaySummar
   ).length;
 
   return (
-    <>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">Today&apos;s Tasks</h1>
-        <p className="mt-2 text-muted-foreground">{todayFormatted}</p>
-      </div>
-
-      {activeChallenges.length > 0 && (
-        <div className="mb-6 grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardDescription>Active Challenges</CardDescription>
-              <CardTitle className="text-2xl">{activeChallenges.length}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardDescription>Completed Today</CardDescription>
-              <CardTitle className="text-2xl">
-                {completedTodayCount}/{activeChallenges.length}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardDescription>Streaks going</CardDescription>
-              <CardTitle className="text-2xl">{liveStreaks}</CardTitle>
-            </CardHeader>
-          </Card>
-        </div>
-      )}
-    </>
+    <div className="mb-6">
+      <h1 className="text-3xl">Today</h1>
+      <p className="mt-1 text-muted-foreground">
+        {todayFormatted}
+        {activeChallenges.length > 0 &&
+          ` \u00b7 ${completedTodayCount} of ${activeChallenges.length} done \u00b7 ${liveStreaks} ${liveStreaks === 1 ? 'streak' : 'streaks'} going`}
+      </p>
+    </div>
   );
 }

@@ -53,7 +53,7 @@ export default function ProfileTabs({ profile, userEmail, preferences }: Profile
 
   return (
     <Tabs value={currentTab} onValueChange={handleTabChange} className="w-full">
-      <TabsList className="grid w-full grid-cols-2 mb-6">
+      <TabsList className="mb-6">
         <TabsTrigger value="info">Basic Info</TabsTrigger>
         <TabsTrigger value="settings">Settings</TabsTrigger>
       </TabsList>

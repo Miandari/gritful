@@ -194,7 +194,7 @@ export default async function TodayPage() {
                 <div className="flex items-center justify-between">
                   <Link
                     href={`/challenges/${challenge.id}`}
-                    className="font-medium text-green-600 dark:text-green-400 hover:underline"
+                    className="font-medium underline underline-offset-4 decoration-1 hover:decoration-2"
                   >
                     {challenge.name}
                   </Link>

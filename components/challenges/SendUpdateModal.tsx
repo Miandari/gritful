@@ -400,7 +400,7 @@ export default function SendUpdateModal({
           </div>
 
           {/* Note about unsubscribe */}
-          <div className="rounded-lg bg-blue-50 dark:bg-blue-950/20 p-3 text-sm text-blue-900 dark:text-blue-100">
+          <div className="rounded-lg bg-muted p-3 text-sm text-foreground">
             <p>
               Pick some people and only they will see this. Pick everyone and it is also posted to
               the group. Every email has an unsubscribe link.

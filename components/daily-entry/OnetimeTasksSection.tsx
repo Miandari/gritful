@@ -95,7 +95,7 @@ export function OnetimeTasksSection({
 
       {/* All completed message */}
       {pendingTasks.length === 0 && completedTasks.length > 0 && (
-        <div className="flex items-center gap-2 text-green-600 bg-green-500/10 p-3 rounded-lg">
+        <div className="flex items-center gap-2 text-primary bg-primary/10 p-3 rounded-lg">
           <CheckCircle2 className="h-5 w-5" />
           <span className="font-medium">All one-time tasks completed!</span>
         </div>

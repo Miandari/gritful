@@ -71,8 +71,8 @@ export default function InviteLinkJoinButton({
   if (result?.success && result.type === 'joined') {
     return (
       <div className="text-center space-y-4">
-        <div className="mx-auto w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-          <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
+        <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+          <CheckCircle2 className="w-6 h-6 text-primary" />
         </div>
         <div>
           <p className="font-medium">You&apos;re in!</p>
@@ -88,8 +88,8 @@ export default function InviteLinkJoinButton({
   if (result?.success && result.type === 'request_created') {
     return (
       <div className="text-center space-y-4">
-        <div className="mx-auto w-12 h-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-          <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
+        <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+          <CheckCircle2 className="w-6 h-6 text-primary" />
         </div>
         <div>
           <p className="font-medium">Request Sent!</p>

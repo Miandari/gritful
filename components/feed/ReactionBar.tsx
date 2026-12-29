@@ -2,28 +2,21 @@
 
 import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
-import { Heart, MessageCircle, Flame, Sparkles } from 'lucide-react';
 import { addReaction, removeReaction } from '@/app/actions/activityFeed';
 import { useRouter } from 'next/navigation';
 
 interface ReactionBarProps {
   activityId: string;
-  reactionCount: number;
   commentCount: number;
   userReaction: string | null | undefined;
   reactionBreakdown?: { [key: string]: number };
   onCommentClick: () => void;
 }
 
-const REACTION_TYPES = {
-  cheer: { icon: Sparkles, label: 'Cheer', color: 'text-yellow-500' },
-  fire: { icon: Flame, label: 'Fire', color: 'text-orange-500' },
-  heart: { icon: Heart, label: 'Love', color: 'text-red-500' },
-};
+const REACTIONS = { cheer: 'Cheer', fire: 'Fire', heart: 'Love' };
 
 export function ReactionBar({
   activityId,
-  reactionCount,
   commentCount,
   userReaction,
   reactionBreakdown = {},
@@ -32,7 +25,6 @@ export function ReactionBar({
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const [currentReaction, setCurrentReaction] = useState(userReaction);
-  const [optimisticCount, setOptimisticCount] = useState(reactionCount);
   const [optimisticBreakdown, setOptimisticBreakdown] = useState(reactionBreakdown);
 
   const handleReaction = async (reactionType: string) => {
@@ -42,9 +34,6 @@ export function ReactionBar({
 
     // Update current reaction state
     setCurrentReaction(wasReacted ? null : reactionType);
-
-    // Update total count
-    setOptimisticCount((prev) => (wasReacted ? prev - 1 : prev + (currentReaction ? 0 : 1)));
 
     // Update breakdown optimistically
     setOptimisticBreakdown((prev) => {
@@ -89,53 +78,28 @@ export function ReactionBar({
   };
 
   return (
-    <div className="flex items-center gap-2 pt-3 border-t">
-      {/* Reaction buttons */}
-      {Object.entries(REACTION_TYPES).map(([type, { icon: Icon, label, color }]) => {
+    <div className="mt-2 -ml-4 flex flex-wrap items-center">
+      {Object.entries(REACTIONS).map(([type, label]) => {
         const isActive = currentReaction === type;
+        const count = optimisticBreakdown[type] || 0;
         return (
           <Button
             key={type}
-            variant={isActive ? 'default' : 'ghost'}
+            variant="ghost"
             size="sm"
             onClick={() => handleReaction(type)}
             disabled={isPending}
-            className={`gap-1 ${isActive ? '' : 'hover:bg-accent'}`}
+            aria-pressed={isActive}
+            className={isActive ? 'text-primary' : 'font-normal text-muted-foreground'}
           >
-            <Icon className={`h-4 w-4 ${isActive ? 'text-primary-foreground' : color}`} />
-            <span className="text-xs">{label}</span>
+            {label}
+            {count > 0 && <span className="tabular-nums">{count}</span>}
           </Button>
         );
       })}
-
-      {/* Reaction breakdown */}
-      {Object.keys(optimisticBreakdown).length > 0 && (
-        <div className="flex items-center gap-2 ml-2">
-          {Object.entries(optimisticBreakdown).map(([type, count]) => {
-            const reactionInfo = REACTION_TYPES[type as keyof typeof REACTION_TYPES];
-            if (!reactionInfo || count === 0) return null;
-            const Icon = reactionInfo.icon;
-            return (
-              <div key={type} className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Icon className={`h-4 w-4 ${reactionInfo.color}`} />
-                <span>{count}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Comment button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onCommentClick}
-        className="gap-1 ml-auto"
-      >
-        <MessageCircle className="h-4 w-4" />
-        <span className="text-xs">
-          {commentCount > 0 ? `${commentCount}` : 'Comment'}
-        </span>
+      <Button variant="ghost" size="sm" onClick={onCommentClick} className="font-normal text-muted-foreground">
+        Comment
+        {commentCount > 0 && <span className="tabular-nums">{commentCount}</span>}
       </Button>
     </div>
   );

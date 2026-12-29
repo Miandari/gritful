@@ -106,7 +106,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
             className="h-32 w-32 rounded-full object-cover border-4 border-border"
           />
         ) : (
-          <div className="h-32 w-32 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white text-4xl font-bold border-4 border-border">
+          <div className="h-32 w-32 rounded-full bg-muted flex items-center justify-center font-serif text-4xl font-semibold border-4 border-border">
             {(username || 'U')[0].toUpperCase()}
           </div>
         )}
@@ -115,7 +115,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="absolute bottom-0 right-0 p-2 rounded-full bg-green-600 hover:bg-green-700 text-white shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="absolute bottom-0 right-0 p-2 rounded-full bg-foreground text-background hover:bg-primary hover:text-primary-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Change avatar"
         >
           <Camera className="h-5 w-5" />
@@ -150,7 +150,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
             size="sm"
             onClick={() => setShowDeleteDialog(true)}
             disabled={uploading || deleting}
-            className="text-red-600 hover:text-red-700 hover:border-red-600"
+            className="text-destructive hover:border-destructive"
           >
             <Trash2 className="h-4 w-4 mr-2" />
             Remove
@@ -176,7 +176,7 @@ export function AvatarUpload({ currentAvatarUrl, username }: AvatarUploadProps) 
             <AlertDialogAction
               onClick={handleDelete}
               disabled={deleting}
-              className="bg-red-600 hover:bg-red-700"
+              variant="destructive"
             >
               {deleting ? 'Removing...' : 'Remove Avatar'}
             </AlertDialogAction>

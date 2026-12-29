@@ -6,11 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AvatarUpload } from '@/components/profile/AvatarUpload';
 import { updateProfile } from '@/app/actions/profile';
 import toast from 'react-hot-toast';
-import { Loader2, User, Globe, Twitter, Github, Instagram, MapPin, Link as LinkIcon } from 'lucide-react';
+import { Loader2, Globe, Twitter, Github, Instagram, MapPin, Link as LinkIcon } from 'lucide-react';
 
 interface ProfileInfoSectionProps {
   profile: {
@@ -125,7 +124,7 @@ export default function ProfileInfoSection({ profile, userEmail }: ProfileInfoSe
           {/* Username */}
           <div className="space-y-2">
             <Label htmlFor="username">
-              Username {isEditing && <span className="text-red-500">*</span>}
+              Username {isEditing && <span className="text-destructive">*</span>}
             </Label>
             <Input
               id="username"

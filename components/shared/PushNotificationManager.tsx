@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { Bell, BellOff } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import toast from 'react-hot-toast';
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!;
@@ -165,14 +164,14 @@ export function PushNotificationManager({ className, onSubscriptionChange }: Pus
           onClick={handleToggle}
           disabled={loading}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-            isSubscribed ? 'bg-primary' : 'bg-muted'
+            isSubscribed ? 'bg-primary' : 'bg-input'
           }`}
           role="switch"
           aria-checked={isSubscribed}
           aria-label="Toggle push notifications"
         >
           <span
-            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background shadow-lg ring-0 transition duration-200 ease-in-out ${
+            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-background transition duration-200 ease-in-out ${
               isSubscribed ? 'translate-x-5' : 'translate-x-0'
             }`}
           />

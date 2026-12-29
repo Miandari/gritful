@@ -283,11 +283,11 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <div className="font-medium">{metric.name}</div>
-                    <div className="text-sm text-gray-500">Type: {metric.type}</div>
+                    <div className="text-sm text-muted-foreground">Type: {metric.type}</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <Label htmlFor={`points-${index}`}>Points</Label>
                     <Input
@@ -340,7 +340,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
 
             <div className="border-t pt-3 flex justify-between items-center">
               <span className="font-medium">Total Possible Points per Day:</span>
-              <span className="text-xl font-bold text-blue-600">
+              <span className="text-xl font-bold text-foreground">
                 {totalPossiblePoints} pts
               </span>
             </div>
@@ -396,7 +396,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
                 <Label htmlFor="enable_streak_bonus" className="font-medium cursor-pointer">
                   Enable streak bonus
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {usesOlderStreakRule
                     ? 'This challenge started with an older rule: each day in a row adds these points again'
                     : 'Each day in a row adds 4% to that day\'s points, up to 20% after five days'}
@@ -431,7 +431,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
                 <Label htmlFor="enable_perfect_day_bonus" className="font-medium cursor-pointer">
                   Enable perfect day bonus
                 </Label>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Award bonus points for completing all required tasks
                 </p>
                 {enablePerfectDayBonus && (
@@ -516,7 +516,7 @@ export default function EditChallengeForm({ challenge }: EditChallengeFormProps)
               {isRecalculating ? 'Recalculating...' : 'Recalculate All Points'}
             </Button>
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted-foreground">
               Note: This operation may take a few moments if there are many entries.
               All participants' scores will be updated based on their entry data.
             </p>

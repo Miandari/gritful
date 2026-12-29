@@ -39,19 +39,19 @@ export function TodayProgressCard({ activeChallenges, recentEntries }: TodayProg
   }
 
   return (
-    <Card className={allCompleted ? 'border-green-500' : noneCompleted ? 'border-amber-500' : 'border-blue-500'}>
+    <Card className={allCompleted ? 'border-primary' : noneCompleted ? 'border-border' : 'border-foreground'}>
       <CardHeader>
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
               {allCompleted ? (
                 <>
-                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  <CheckCircle2 className="h-5 w-5 text-primary" />
                   <span>All Done for Today!</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-5 w-5 text-amber-600" />
+                  <AlertCircle className="h-5 w-5 text-muted-foreground" />
                   <span>Today's Progress</span>
                 </>
               )}
@@ -107,7 +107,7 @@ export function TodayProgressCard({ activeChallenges, recentEntries }: TodayProg
                   </div>
                 </div>
                 <Button asChild size="sm">
-                  <Link href="/dashboard/today">Track Now</Link>
+                  <Link href="/dashboard/today">Log today</Link>
                 </Button>
               </div>
             ))}
