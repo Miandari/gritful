@@ -285,6 +285,7 @@ The look follows miandari.dev with a light touch. The earlier neon plan is dropp
 - `useDays` holds what a day looks like and how it changes. Today and My days both use it, so a mark means the same in either place. Never load another member's `notes`.
 - **Inviting**: `InviteButton` opens the phone's share sheet. `components/invite/` is the page people land on. Pressing Join while signed out is remembered on the device, never in the address, so a link alone can't make anyone join.
 - **Creating** is one page (`components/challenges/create/CreateForm.tsx`); `lib/today/newTask.ts` turns what someone wrote into a stored task. New tasks are worth 10 points, because with 1 the streak bonus rounds to nothing.
+- **Browse** (`BrowseList.tsx`) lists public challenges only: open ones newest first, finished ones folded. A row leads newcomers to the join page and members to the group. The search box appears once there are more than 20.
 - Unsaved changes on Today wait in `localStorage` (`lib/today/unsaved.ts`), because iOS closes apps without warning.
 - The server runs in `cle1` (`vercel.json`), next to the database in Ohio. Move both together.
 - A task counts only on days it existed: always filter with `isMetricActiveOn()`.
